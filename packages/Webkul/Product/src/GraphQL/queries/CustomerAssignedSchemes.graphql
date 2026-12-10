@@ -1,0 +1,28 @@
+query CustomerAssignedSchemes($customerIds: [String!]!) {
+  scheme_customers(
+    where: {
+      customer_id: { _in: $customerIds }
+      status: { _eq: "ASSIGNED" }
+    }
+  ) {
+    id
+    customer_id
+    scheme_id
+    status
+    scheme {
+      id
+      name
+      total_chit_value
+      chit_type
+      auction_type
+      start_date
+      partner {
+        chit_max
+        chit_min
+        organization {
+          name
+        }
+      }
+    }
+  }
+}

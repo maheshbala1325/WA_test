@@ -1,0 +1,14 @@
+query FindSchemeAssignment($schemeId: String!, $customerId: String!) {
+  scheme_customers(
+    where: {
+      scheme_id: { _eq: $schemeId }
+      customer_id: { _eq: $customerId }
+    }
+    limit: 1
+  ) {
+    id
+    status
+    scheme_id
+    customer_id
+  }
+}

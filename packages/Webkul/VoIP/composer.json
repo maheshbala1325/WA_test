@@ -1,0 +1,25 @@
+{
+    "name": "webkul/krayin-voip",
+    "description": "VoIP and WebRTC in-browser softphone calling module for Krayin CRM",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "AUURA Krayin Team",
+            "email": "support@webkul.com"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Webkul\\VoIP\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Webkul\\VoIP\\Providers\\VoIPServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev"
+}

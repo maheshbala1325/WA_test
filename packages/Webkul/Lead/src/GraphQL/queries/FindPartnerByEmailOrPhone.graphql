@@ -1,0 +1,12 @@
+query FindPartnerByEmailOrPhone($where: partners_bool_exp!) {
+  partners(where: $where, limit: 1) {
+    id
+    status
+    organization {
+      id
+      name
+      email
+      phone
+    }
+  }
+}

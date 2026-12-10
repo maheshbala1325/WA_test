@@ -1,0 +1,8 @@
+query FindCustomerByPhoneOrEmail($where: customers_bool_exp!) {
+  customers(where: $where, limit: 1) {
+    id
+    name
+    phone
+    email
+  }
+}

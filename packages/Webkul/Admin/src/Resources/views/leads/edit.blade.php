@@ -1,0 +1,248 @@
+<x-admin::layouts>
+    <!-- Page Title -->
+    <x-slot:title>
+        @lang('admin::app.leads.edit.title')
+    </x-slot>
+
+    @php
+        $isPartner = (int) $lead->lead_type_id === 1 || str_contains(strtolower($lead->type?->name ?? ''), 'partner');
+        $isPartnerPipeline = (int) $lead->lead_pipeline_id === 161 || ($lead->pipeline && str_contains(strtolower($lead->pipeline->name), 'partner'));
+    @endphp
+
+    {!! view_render_event('admin.leads.edit.form_controls.before', ['lead' => $lead]) !!}
+
+    <!-- Edit Lead Form -->
+    <x-admin::form         
+        :action="route('admin.leads.update', $lead->id)"
+        method="PUT"
+    >
+        <div class="flex flex-col gap-4">
+            <div class="scroll-reactive-sticky sticky top-[60px] z-[1000] flex items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm shadow-sm dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
+                <div class="flex flex-col gap-2">
+                    <x-admin::breadcrumbs 
+                        name="leads.edit" 
+                        :entity="$lead"
+                    />
+
+                    <div class="text-xl font-bold dark:text-white">
+                        @lang('admin::app.leads.edit.title')
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-x-2.5">
+                    {!! view_render_event('admin.leads.edit.save_button.before', ['lead' => $lead]) !!}
+
+                    <!-- Save button for Editing Lead -->
+                    <div class="flex items-center gap-x-2.5">
+                        {!! view_render_event('admin.leads.edit.form_buttons.before') !!}
+
+                        <button
+                            type="submit"
+                            class="primary-button"
+                        >
+                            @lang('admin::app.leads.edit.save-btn')
+                        </button>
+
+                        {!! view_render_event('admin.leads.edit.form_buttons.after') !!}
+                    </div>
+
+                    {!! view_render_event('admin.leads.edit.save_button.after', ['lead' => $lead]) !!}
+                </div>
+            </div>
+
+            <input type="hidden" id="lead_pipeline_stage_id" name="lead_pipeline_stage_id" value="{{ $lead->lead_pipeline_stage_id }}" />
+
+            <!-- Lead Edit Component -->
+            <v-lead-edit 
+                :lead="{{ json_encode($lead) }}"
+                :products-data="{{ json_encode($lead->products) }}"
+            >
+                <x-admin::shimmer.leads.datagrid />
+            </v-lead-edit>
+        </div>
+    </x-admin::form>
+
+    {!! view_render_event('admin.leads.edit.form_controls.after', ['lead' => $lead]) !!}
+
+    @pushOnce('scripts')
+        <script 
+            type="text/x-template"
+            id="v-lead-edit-template"
+        >
+            <div class="box-shadow flex flex-col gap-4 rounded-lg border border-gray-300 bg-white dark:border-gray-800 dark:bg-gray-900">
+                <div class="flex gap-2 border-b border-gray-300 dark:border-gray-800">
+                    <!-- Tabs -->
+                    <template v-for="tab in tabs" :key="tab.id">
+                        {!! view_render_event('admin.leads.edit.tabs.before', ['lead' => $lead]) !!}
+
+                        <a
+                            :href="'#' + tab.id"
+                            :class="[
+                                'inline-block px-3 py-2.5 border-b-2  text-sm font-medium ',
+                                activeTab === tab.id
+                                ? 'text-brandColor border-brandColor dark:brandColor dark:brandColor'
+                                : 'text-gray-600 dark:text-gray-300  border-transparent hover:text-gray-800 hover:border-gray-400 dark:hover:border-gray-400  dark:hover:text-white'
+                            ]"
+                            @click="scrollToSection(tab.id)"
+                            :text="tab.label"
+                        ></a>
+
+                        {!! view_render_event('admin.leads.edit.tabs.after', ['lead' => $lead]) !!}
+                    </template>
+                </div>
+
+                <div class="flex flex-col gap-6 p-4">
+                    <!-- Top 2-Column Split: Left = Contact Person, Right = Lead Details -->
+                    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <!-- 1. Left Column: Contact Person -->
+                        <div 
+                            class="flex flex-col gap-4 rounded-lg border border-gray-200 p-4 dark:border-gray-800" 
+                            id="contact-person"
+                        >
+                            {!! view_render_event('admin.leads.edit.contact_person.before', ['lead' => $lead]) !!}
+
+                            <div class="flex flex-col gap-1 border-b border-gray-200 pb-3 dark:border-gray-800">
+                                <p class="text-base font-semibold dark:text-white">
+                                    @lang('admin::app.leads.edit.contact-person')
+                                </p>
+
+                                <p class="text-sm text-gray-600 dark:text-gray-400">
+                                    @lang('admin::app.leads.edit.contact-info')
+                                </p>
+                            </div>
+
+                            <div class="w-full">
+                                <!-- Contact Person Component -->
+                                @include('admin::leads.common.contact')
+                            </div>
+
+                            {!! view_render_event('admin.leads.edit.contact_person.after', ['lead' => $lead]) !!}
+                        </div>
+
+                        <!-- 2. Right Column: Details section -->
+                        <div 
+                            class="flex flex-col gap-4 rounded-lg border border-gray-200 p-4 dark:border-gray-800" 
+                            id="lead-details"
+                        >
+                            {!! view_render_event('admin.leads.edit.lead_details.before', ['lead' => $lead]) !!}
+
+                            <div class="flex flex-col gap-1 border-b border-gray-200 pb-3 dark:border-gray-800">
+                                <p class="text-base font-semibold dark:text-white">
+                                    @lang('admin::app.leads.edit.details')
+                                </p>
+
+                                <p class="text-sm text-gray-600 dark:text-gray-400">
+                                    @lang('admin::app.leads.edit.details-info')
+                                </p>
+                            </div>
+
+                            <div class="w-full">
+                                {!! view_render_event('admin.leads.edit.lead_details.attributes.before', ['lead' => $lead]) !!}
+
+                                <!-- Lead Attributes -->
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <x-admin::attributes
+                                        :custom-attributes="$attributes"
+                                        :custom-validations="[
+                                            'expected_close_date' => [
+                                                'date_format:yyyy-MM-dd',
+                                                'after:' .  \Carbon\Carbon::yesterday()->format('Y-m-d')
+                                            ],
+                                        ]"
+                                        :entity="$lead"
+                                    />
+                                </div>
+
+                                {!! view_render_event('admin.leads.edit.lead_details.attributes.after', ['lead' => $lead]) !!}
+                            </div>
+
+                            {!! view_render_event('admin.leads.edit.lead_details.after', ['lead' => $lead]) !!}
+                        </div>
+                    </div>
+
+                    <!-- 3. Product Section -->
+                    @if (! $isPartner && ! $isPartnerPipeline)
+                        {!! view_render_event('admin.leads.edit.contact_person.products.before', ['lead' => $lead]) !!}
+
+                        <div 
+                            class="flex flex-col gap-4 rounded-lg border border-gray-200 p-4 dark:border-gray-800" 
+                            id="products"
+                        >
+                            <div class="flex flex-col gap-1 border-b border-gray-200 pb-3 dark:border-gray-800">
+                                <p class="text-base font-semibold dark:text-white">
+                                    @lang('admin::app.leads.edit.products')
+                                </p>
+
+                                <p class="text-sm text-gray-600 dark:text-gray-400">
+                                    @lang('admin::app.leads.edit.products-info')
+                                </p>
+                            </div>
+
+                            <div class="w-full">
+                                <!-- Product Component -->
+                                @include('admin::leads.common.products')
+                            </div>
+                        </div>
+
+                        {!! view_render_event('admin.leads.edit.contact_person.products.after', ['lead' => $lead]) !!}
+                    @endif
+                </div>
+                
+                {!! view_render_event('admin.leads.form_controls.after') !!}
+            </div>
+        </script>
+
+        <script type="module">
+            app.component('v-lead-edit', {
+                template: '#v-lead-edit-template',
+
+                props: ['lead', 'productsData'],
+
+                data() {
+                    return {
+                        activeTab: 'lead-details',
+                        
+                        lead: this.lead || @json($lead),  
+
+                        person: @json($lead->person),  
+
+                        products: (this.productsData && this.productsData.length) ? this.productsData : (@json(old('products') ?: $lead->products) || []),
+
+                        tabs: [
+                            { id: 'lead-details', label: "@lang('admin::app.leads.edit.details')" },
+                            { id: 'contact-person', label: "@lang('admin::app.leads.edit.contact-person')" },
+                            @if (! $isPartner && ! $isPartnerPipeline)
+                            { id: 'products', label: "@lang('admin::app.leads.edit.products')" },
+                            @endif
+                        ],
+                    };
+                },
+
+                methods: {
+                    /**
+                     * Scroll to the section.
+                     * 
+                     * @param {String} tabId
+                     * 
+                     * @returns {void}
+                     */
+                    scrollToSection(tabId) {
+                        const section = document.getElementById(tabId);
+
+                        if (section) {
+                            section.scrollIntoView({ behavior: 'smooth' });
+                        }
+                    },
+                },
+            });
+        </script>
+    @endPushOnce
+
+    @pushOnce('styles')
+        <style>
+            html {
+                scroll-behavior: smooth;
+            }
+        </style>
+    @endPushOnce    
+</x-admin::layouts>

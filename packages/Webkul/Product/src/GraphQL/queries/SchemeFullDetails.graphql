@@ -1,0 +1,53 @@
+query SchemeFullDetails($id: String) {
+  schemes(where: { id: { _eq: $id } }) {
+    id
+    name
+    group_number
+    description
+    chit_type
+    total_chit_value
+    total_members
+    duration_months
+    auction_type
+    first_auction_date
+    regular_auction_date
+    commission_days
+    start_date
+    status
+
+    partner {
+      est_year
+      total_customers
+      total_branches
+      chit_min
+      chit_max
+      prize_days
+      commission_days
+
+      organization {
+        name
+      }
+    }
+
+    assigned: scheme_customers_aggregate {
+      aggregate {
+        count
+      }
+    }
+
+    scheme_charges {
+      id
+      amount
+      percentage
+      charge_type {
+        id
+        name
+      }
+    }
+
+    service_charge_config {
+      service_percentage: service_pct
+      auura_percentage: auura_pct
+    }
+  }
+}

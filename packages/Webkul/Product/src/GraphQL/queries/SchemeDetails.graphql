@@ -1,0 +1,27 @@
+query SchemeDetails {
+  schemes(
+    where: { status: { _eq: "ACTIVE" } }
+    order_by: { start_date: desc }
+  ) {
+    id
+    name
+    total_chit_value
+    chit_type
+    auction_type
+    start_date
+
+    partner {
+      chit_max
+      chit_min
+      organization {
+        name
+      }
+    }
+  }
+
+  schemes_aggregate(where: { status: { _eq: "ACTIVE" } }) {
+    aggregate {
+      count
+    }
+  }
+}
