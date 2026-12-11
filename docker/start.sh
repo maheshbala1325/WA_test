@@ -76,5 +76,9 @@ chown www-data:www-data storage/installed
 # Warm Blade view cache without caching config (preserves runtime env() lookups)
 php artisan view:cache || true
 
+# Ensure only mpm_prefork is enabled (required by mod_php)
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
+a2enmod mpm_prefork >/dev/null 2>&1 || true
+
 echo "Starting Apache on port ${PORT}..."
 exec apache2-foreground
