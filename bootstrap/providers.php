@@ -10,6 +10,7 @@ use Webkul\Attribute\Providers\AttributeServiceProvider;
 use Webkul\Automation\Providers\WorkflowServiceProvider;
 use Webkul\Contact\Providers\ContactServiceProvider;
 use Webkul\Core\Providers\CoreServiceProvider;
+use Webkul\CustomerDatabase\Providers\CustomerDatabaseServiceProvider;
 use Webkul\DataGrid\Providers\DataGridServiceProvider;
 use Webkul\DataTransfer\Providers\DataTransferServiceProvider;
 use Webkul\Email\Providers\EmailServiceProvider;
@@ -26,6 +27,7 @@ use Webkul\VoIP\Providers\VoIPServiceProvider;
 use Webkul\Warehouse\Providers\WarehouseServiceProvider;
 use Webkul\WebForm\Providers\WebFormServiceProvider;
 use Webkul\WhatsApp\Providers\WhatsAppServiceProvider;
+use Webkul\WhatsAppBroadcast\Providers\WhatsAppBroadcastServiceProvider;
 
 return [
     /*
@@ -49,6 +51,7 @@ return [
     WorkflowServiceProvider::class,
     ContactServiceProvider::class,
     CoreServiceProvider::class,
+    CustomerDatabaseServiceProvider::class,
     DataGridServiceProvider::class,
     DataTransferServiceProvider::class,
     EmailTemplateServiceProvider::class,
@@ -64,5 +67,6 @@ return [
     WarehouseServiceProvider::class,
     WebFormServiceProvider::class,
     WhatsAppServiceProvider::class,
+    WhatsAppBroadcastServiceProvider::class,
     VoIPServiceProvider::class,
 ];

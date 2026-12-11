@@ -189,7 +189,7 @@ class MenuItem
             if (request()->is('/')) {
                 return true;
             }
-        } elseif (request()->is($path.'*')) {
+        } elseif (request()->is($path) || request()->is($path.'/*')) {
             return true;
         }
 

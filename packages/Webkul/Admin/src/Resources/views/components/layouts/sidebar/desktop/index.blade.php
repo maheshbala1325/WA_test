@@ -23,8 +23,8 @@
                     >
                         <span class="{{ $menuItem->getIcon() }} text-2xl {{ $isActive ? 'text-white' : 'text-gray-500 dark:text-gray-400'}}"></span>
 
-                        <div class="flex-1 flex justify-between items-center whitespace-nowrap group-[.sidebar-collapsed]/container:hidden {{ $isActive ? 'text-white font-semibold' : 'text-gray-600 dark:text-gray-300 font-medium' }} group">
-                            <p>{{ $menuItem->getName() }}</p>
+                        <div class="flex-1 min-w-0 flex justify-between items-center whitespace-nowrap group-[.sidebar-collapsed]/container:hidden {{ $isActive ? 'text-white font-semibold' : 'text-gray-600 dark:text-gray-300 font-medium' }} group">
+                            <p class="truncate text-sm">{{ $menuItem->getName() }}</p>
 
                             @if ( ! in_array($menuItem->getKey(), ['settings', 'configuration']) && $menuItem->haveChildren())
                                 <i class="icon-right-arrow rtl:icon-left-arrow invisible text-2xl group-hover/item:visible {{ $isActive ? 'text-white' : ''}}"></i>
