@@ -1,0 +1,18 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Webkul\CustomerDatabase\Http\Controllers\CustomerController;
+
+Route::controller(CustomerController::class)->prefix('customer-database')->group(function () {
+    Route::get('', 'index')->name('admin.customer_database.index');
+
+    Route::post('', 'store')->name('admin.customer_database.store');
+
+    Route::get('edit/{id}', 'edit')->name('admin.customer_database.edit');
+
+    Route::put('edit/{id}', 'update')->name('admin.customer_database.update');
+
+    Route::delete('{id}', 'destroy')->name('admin.customer_database.delete');
+
+    Route::post('mass-destroy', 'massDestroy')->name('admin.customer_database.mass_delete');
+});

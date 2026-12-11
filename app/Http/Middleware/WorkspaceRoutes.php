@@ -29,9 +29,9 @@ class WorkspaceRoutes
             'krayin.home', 'privacy_policy', 'data_deletion',
             'admin.session.*', 'admin.auth.socialite.*', 'admin.forgot_password.*', 'admin.reset_password.*',
             'admin.user.account.*', 'admin.datagrid.*',
-            'admin.whatsapp.*', 'whatsapp.webhook.*', 'admin.leads.view',
+            'admin.whatsapp.*', 'admin.whatsapp_broadcast.*', 'admin.customer_database.*', 'whatsapp.webhook.*', 'admin.leads.view',
             'admin.settings.index', 'admin.settings.search', 'admin.settings.users.*',
-            'admin.settings.groups.*', 'admin.settings.roles.*'
+            'admin.settings.groups.*', 'admin.settings.roles.*', 'admin.configuration.*'
         ), 404);
 
         return $next($request);

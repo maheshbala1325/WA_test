@@ -30,9 +30,12 @@ class AppServiceProvider extends ServiceProvider
         $this->app->booted(function () {
             foreach (['menu.admin', 'acl'] as $group) {
                 $items = collect(config($group))->filter(fn (array $item) =>
-                    in_array($item['key'], ['whatsapp', 'settings', 'settings.user'], true)
+                    in_array($item['key'], ['whatsapp', 'whatsapp_broadcast', 'customer_database', 'settings', 'settings.user', 'configuration'], true)
                     || str_starts_with($item['key'], 'whatsapp.')
+                    || str_starts_with($item['key'], 'whatsapp_broadcast.')
+                    || str_starts_with($item['key'], 'customer_database.')
                     || str_starts_with($item['key'], 'settings.user.')
+                    || str_starts_with($item['key'], 'configuration.')
                 );
                 config([$group => $items->values()->all()]);
             }

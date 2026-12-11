@@ -8,6 +8,8 @@ use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Log;
 use Webkul\WhatsApp\Jobs\ProcessInboundWhatsAppMessage;
 use Webkul\WhatsApp\Models\WhatsAppMessage;
+use Webkul\WhatsAppBroadcast\Models\WhatsAppBroadcastCampaign;
+use Webkul\WhatsAppBroadcast\Models\WhatsAppBroadcastLog;
 
 class WebhookController extends Controller
 {
@@ -98,8 +100,42 @@ class WebhookController extends Controller
             return;
         }
 
+        $newStatus = $status['status'] ?? 'sent';
+
         WhatsAppMessage::where('wa_message_id', $waMessageId)
-            ->update(['status' => $status['status'] ?? 'sent']);
+            ->update(['status' => $newStatus]);
+
+        $broadcastLog = WhatsAppBroadcastLog::where('wa_message_id', $waMessageId)->first();
+
+        if (! $broadcastLog) {
+            return;
+        }
+
+        $updates = ['status' => $newStatus];
+
+        if ($newStatus === 'delivered' && ! $broadcastLog->delivered_at) {
+            $updates['delivered_at'] = now();
+        } elseif ($newStatus === 'read' && ! $broadcastLog->read_at) {
+            $updates['read_at'] = now();
+            if (! $broadcastLog->delivered_at) {
+                $updates['delivered_at'] = now();
+            }
+        } elseif ($newStatus === 'failed') {
+            $updates['error_message'] = data_get($status, 'errors.0.message')
+                ?: data_get($status, 'errors.0.title')
+                ?: $broadcastLog->error_message;
+        }
+
+        $broadcastLog->update($updates);
+
+        $campaignId = $broadcastLog->campaign_id;
+
+        WhatsAppBroadcastCampaign::where('id', $campaignId)->update([
+            'sent_count' => WhatsAppBroadcastLog::where('campaign_id', $campaignId)->whereIn('status', ['sent', 'delivered', 'read'])->count(),
+            'delivered_count' => WhatsAppBroadcastLog::where('campaign_id', $campaignId)->whereIn('status', ['delivered', 'read'])->count(),
+            'read_count' => WhatsAppBroadcastLog::where('campaign_id', $campaignId)->where('status', 'read')->count(),
+            'failed_count' => WhatsAppBroadcastLog::where('campaign_id', $campaignId)->where('status', 'failed')->count(),
+        ]);
     }
 
     protected function verifySignature(Request $request): bool

@@ -139,6 +139,96 @@ class WhatsAppService
     }
 
     /**
+     * Submit a new message template to Meta WhatsApp Business Management API.
+     */
+    public function submitTemplate(
+        string $businessAccountId,
+        string $name,
+        string $language,
+        string $category,
+        string $body
+    ): array {
+        $url = "https://graph.facebook.com/{$this->apiVersion}/{$businessAccountId}/message_templates";
+
+        $payload = [
+            'name' => $name,
+            'language' => $language,
+            'category' => $category,
+            'components' => [
+                [
+                    'type' => 'BODY',
+                    'text' => $body,
+                ],
+            ],
+        ];
+
+        try {
+            $response = Http::withToken($this->accessToken)
+                ->acceptJson()
+                ->timeout(20)
+                ->post($url, $payload);
+
+            if ($response->failed()) {
+                Log::error('WhatsApp template submission failed', [
+                    'payload' => $payload,
+                    'status' => $response->status(),
+                    'response' => $response->json(),
+                ]);
+            }
+
+            return [
+                'ok' => $response->successful(),
+                'status' => $response->status(),
+                'body' => $response->json(),
+            ];
+        } catch (\Throwable $e) {
+            Log::error('WhatsApp template submission exception: '.$e->getMessage());
+
+            return [
+                'ok' => false,
+                'status' => 500,
+                'body' => ['error' => ['message' => $e->getMessage()]],
+            ];
+        }
+    }
+
+    /**
+     * Fetch message templates from Meta WhatsApp Business Management API.
+     */
+    public function fetchTemplates(string $businessAccountId, int $limit = 100): array
+    {
+        $url = "https://graph.facebook.com/{$this->apiVersion}/{$businessAccountId}/message_templates";
+
+        try {
+            $response = Http::withToken($this->accessToken)
+                ->acceptJson()
+                ->timeout(20)
+                ->get($url, ['limit' => $limit]);
+
+            if ($response->failed()) {
+                Log::error('WhatsApp template fetch failed', [
+                    'status' => $response->status(),
+                    'response' => $response->json(),
+                ]);
+            }
+
+            return [
+                'ok' => $response->successful(),
+                'status' => $response->status(),
+                'body' => $response->json(),
+            ];
+        } catch (\Throwable $e) {
+            Log::error('WhatsApp template fetch exception: '.$e->getMessage());
+
+            return [
+                'ok' => false,
+                'status' => 500,
+                'body' => ['error' => ['message' => $e->getMessage()]],
+            ];
+        }
+    }
+
+    /**
      * Mark an inbound message as read.
      */
     public function markAsRead(string $waMessageId): array
