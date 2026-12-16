@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->prepend(\App\Http\Middleware\InitializeTenancy::class);
         $middleware->web(append: [\App\Http\Middleware\WorkspaceRoutes::class]);
         $middleware->api(append: [\App\Http\Middleware\WorkspaceRoutes::class]);
 
@@ -53,6 +54,11 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions) {
         $handle419 = function ($request) {
+            if ($request->is('super-admin', 'super-admin/*')) {
+                return redirect()->route('super_admin.login')
+                    ->withErrors(['email' => 'Your session has expired. Please sign in again.']);
+            }
+
             if (auth()->guard('user')->check()) {
                 return redirect()->route('admin.dashboard.index');
             }

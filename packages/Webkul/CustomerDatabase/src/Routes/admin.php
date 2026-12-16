@@ -12,7 +12,11 @@ Route::controller(CustomerController::class)->prefix('customer-database')->group
 
     Route::put('edit/{id}', 'update')->name('admin.customer_database.update');
 
-    Route::delete('{id}', 'destroy')->name('admin.customer_database.delete');
+    Route::get('download-sample', 'downloadSample')->name('admin.customer_database.download_sample');
+
+    Route::post('import', 'import')->name('admin.customer_database.import');
 
     Route::post('mass-destroy', 'massDestroy')->name('admin.customer_database.mass_delete');
+
+    Route::delete('{id}', 'destroy')->name('admin.customer_database.delete');
 });

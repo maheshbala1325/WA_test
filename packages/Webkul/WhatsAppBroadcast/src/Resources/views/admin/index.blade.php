@@ -7,6 +7,7 @@
         :initial-campaigns='@json($campaigns)'
         :initial-templates='@json($templates)'
         :initial-customer-count="{{ (int) $customerCount }}"
+        :initial-draft='@json($initialDraft ?? null)'
         ref="whatsappBroadcast"
     ></v-whatsapp-broadcast>
 
@@ -23,6 +24,15 @@
                     </div>
 
                     <div class="flex items-center gap-x-2.5">
+                        @if (bouncer()->hasPermission('whatsapp.settings'))
+                            <a
+                                href="{{ route('admin.whatsapp.settings.edit') }}"
+                                class="secondary-button"
+                            >
+                                Settings
+                            </a>
+                        @endif
+
                         @if (bouncer()->hasPermission('whatsapp_broadcast.templates'))
                             <button
                                 type="button"
@@ -293,6 +303,19 @@
 
                         <x-slot:content>
                             <div class="flex flex-col gap-3.5 py-1">
+                                <!-- Pre-filled Customer Selection Summary -->
+                                <div
+                                    v-if="draftSummary"
+                                    class="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900 dark:border-blue-800/80 dark:bg-blue-950/50 dark:text-blue-200"
+                                >
+                                    <p class="font-semibold">
+                                        @{{ "@lang('whatsapp_broadcast::app.index.campaign-modal.selected-recipients-info')".replace(':count', draftSummary.valid_count) }}
+                                    </p>
+                                    <p v-if="draftSummary.skipped_count > 0" class="mt-0.5 text-amber-700 dark:text-amber-300">
+                                        @{{ "@lang('whatsapp_broadcast::app.index.campaign-modal.skipped-recipients-info')".replace(':count', draftSummary.skipped_count) }}
+                                    </p>
+                                </div>
+
                                 <!-- Campaign Name -->
                                 <div>
                                     <label class="mb-1.5 block text-xs font-medium text-gray-800 dark:text-white">
@@ -529,6 +552,10 @@
                         type: Number,
                         default: 0,
                     },
+                    initialDraft: {
+                        type: Object,
+                        default: null,
+                    },
                 },
 
                 data() {
@@ -536,6 +563,7 @@
                         campaigns: this.initialCampaigns,
                         templates: this.initialTemplates,
                         customerCount: this.initialCustomerCount,
+                        draftSummary: null,
                         isSubmittingTemplate: false,
                         isSyncingTemplates: false,
                         isQueueingCampaign: false,
@@ -555,9 +583,20 @@
                             template_name: '',
                             template_language: 'en_US',
                             send_all_customers: false,
+                            customer_ids: [],
                             mobile_numbers: '',
                         },
                     };
+                },
+
+                mounted() {
+                    if (this.initialDraft && Array.isArray(this.initialDraft.mobile_numbers) && this.initialDraft.mobile_numbers.length) {
+                        this.openDraftCampaignModal(this.initialDraft);
+
+                        if (window.location.search.includes('compose=1')) {
+                            window.history.replaceState({}, '', window.location.pathname);
+                        }
+                    }
                 },
 
                 methods: {
@@ -666,16 +705,38 @@
 
                     openCampaignModal() {
                         this.campaignErrors = {};
+                        this.draftSummary = null;
                         this.campaignForm = {
                             name: this.defaultCampaignName(),
                             template_name: '',
                             template_language: 'en_US',
                             send_all_customers: false,
+                            customer_ids: [],
                             mobile_numbers: '',
                         };
 
                         this.refreshDashboard().finally(() => {
                             this.$refs.campaignModal.open();
+                        });
+                    },
+
+                    openDraftCampaignModal(draft) {
+                        this.campaignErrors = {};
+                        this.draftSummary = {
+                            valid_count: draft.valid_count ?? draft.mobile_numbers.length,
+                            skipped_count: draft.skipped_count ?? 0,
+                        };
+                        this.campaignForm = {
+                            name: this.defaultCampaignName(),
+                            template_name: '',
+                            template_language: 'en_US',
+                            send_all_customers: false,
+                            customer_ids: Array.isArray(draft.customer_ids) ? draft.customer_ids : [],
+                            mobile_numbers: draft.mobile_numbers.join(', '),
+                        };
+
+                        this.$nextTick(() => {
+                            this.$refs.campaignModal?.open();
                         });
                     },
 

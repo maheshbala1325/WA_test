@@ -14,6 +14,15 @@
                 @if (bouncer()->hasPermission('customer_database.create'))
                     <button
                         type="button"
+                        class="secondary-button inline-flex items-center gap-1.5"
+                        @click="$refs.customerDatabase.openImportModal()"
+                    >
+                        <span class="icon-download text-lg"></span>
+                        @lang('customer_database::app.index.import-btn')
+                    </button>
+
+                    <button
+                        type="button"
                         class="primary-button"
                         @click="$refs.customerDatabase.openModal()"
                     >
@@ -52,35 +61,6 @@
                     </template>
 
                     <template v-else>
-                        <!-- Select All Matching Banner across pages -->
-                        <div
-                            v-if="available.records.length && available.massActions.length && applied.massActions.indices.length > 0 && available.meta?.total > available.records.length"
-                            class="flex w-full min-w-full items-center justify-center gap-2 border-b bg-blue-50/90 px-4 py-2.5 text-xs font-medium text-blue-900 transition-all dark:border-gray-800 dark:bg-blue-950/40 dark:text-blue-200 sm:text-sm"
-                            style="grid-column: 1 / -1;"
-                        >
-                            <span v-if="! applied.massActions.meta.selectAllMatching" class="inline-flex flex-wrap items-center justify-center gap-1.5">
-                                <span>All <strong class="font-bold">@{{ applied.massActions.indices.length }}</strong> items on this page are selected.</span>
-                                <button
-                                    type="button"
-                                    class="inline-flex cursor-pointer items-center gap-1 font-bold text-brandColor underline transition hover:opacity-80"
-                                    @click="$refs.datagrid.selectAllMatching()"
-                                >
-                                    Select all @{{ available.meta.total }} items that match this filter
-                                </button>
-                            </span>
-
-                            <span v-else class="inline-flex flex-wrap items-center justify-center gap-1.5">
-                                <span>✓ All <strong class="font-bold">@{{ available.meta.total }}</strong> items are selected across all pages.</span>
-                                <button
-                                    type="button"
-                                    class="ml-1 cursor-pointer font-bold text-brandColor underline transition hover:opacity-80"
-                                    @click="$refs.datagrid.clearSelection()"
-                                >
-                                    Clear selection
-                                </button>
-                            </span>
-                        </div>
-
                         <template v-if="available.records.length">
                             <!-- Desktop Rows -->
                             <div
@@ -268,7 +248,7 @@
 
                             <!-- Location -->
                             <x-admin::form.control-group>
-                                <x-admin::form.control-group.label>
+                                <x-admin::form.control-group.label class="required">
                                     @lang('customer_database::app.index.fields.location')
                                 </x-admin::form.control-group.label>
 
@@ -276,6 +256,7 @@
                                     type="text"
                                     id="customer-location"
                                     name="location"
+                                    rules="required"
                                     :label="trans('customer_database::app.index.fields.location')"
                                 />
 
@@ -284,7 +265,7 @@
 
                             <!-- Address -->
                             <x-admin::form.control-group>
-                                <x-admin::form.control-group.label>
+                                <x-admin::form.control-group.label class="required">
                                     @lang('customer_database::app.index.fields.address')
                                 </x-admin::form.control-group.label>
 
@@ -292,6 +273,7 @@
                                     type="text"
                                     id="customer-address"
                                     name="address"
+                                    rules="required"
                                     :label="trans('customer_database::app.index.fields.address')"
                                 />
 
@@ -345,6 +327,201 @@
                     </x-admin::modal>
                 </form>
             </x-admin::form>
+
+            <!-- Import Customers Excel / CSV Modal -->
+            <x-admin::modal ref="importModal">
+                <x-slot:header>
+                    <p class="text-lg font-bold text-gray-800 dark:text-white">
+                        @lang('customer_database::app.index.import-modal.title')
+                    </p>
+                </x-slot>
+
+                <x-slot:content>
+                    <div class="flex flex-col gap-4">
+                        <!-- Sample Format & Download -->
+                        <div class="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 dark:border-gray-700 dark:bg-gray-800">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="text-sm font-semibold text-gray-800 dark:text-white">
+                                        @lang('customer_database::app.index.import-modal.sample-title')
+                                    </h4>
+                                    <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                        @lang('customer_database::app.index.import-modal.sample-help')
+                                    </p>
+                                </div>
+
+                                <a
+                                    href="{{ route('admin.customer_database.download_sample') }}"
+                                    class="secondary-button inline-flex items-center gap-1 px-3 py-1.5 text-xs"
+                                    download
+                                >
+                                    <span class="icon-download text-base"></span>
+                                    @lang('customer_database::app.index.import-modal.download-sample-btn')
+                                </a>
+                            </div>
+
+                            <div class="mt-3 overflow-x-auto rounded border border-gray-200 dark:border-gray-700">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                                        <tr>
+                                            <th class="border-b border-gray-200 p-2 font-semibold dark:border-gray-700">Name *</th>
+                                            <th class="border-b border-gray-200 p-2 font-semibold dark:border-gray-700">Mobile Number *</th>
+                                            <th class="border-b border-gray-200 p-2 font-semibold dark:border-gray-700">Location *</th>
+                                            <th class="border-b border-gray-200 p-2 font-semibold dark:border-gray-700">Address *</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-200 bg-white text-gray-600 dark:divide-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                        <tr>
+                                            <td class="p-2">Priya Sharma</td>
+                                            <td class="p-2 font-mono">9876543210</td>
+                                            <td class="p-2">Tenkasi</td>
+                                            <td class="p-2">14, Gandhi Street, Tenkasi</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- File Input -->
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                @lang('customer_database::app.index.import-modal.file-label') <span class="text-red-500">*</span>
+                            </label>
+
+                            <input
+                                type="file"
+                                ref="importFileInput"
+                                accept=".xlsx,.xls,.csv"
+                                @change="onImportFileChange"
+                                :disabled="isImporting"
+                                class="w-full text-sm text-gray-500 file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brandColor hover:file:bg-blue-100 dark:file:bg-gray-800 dark:file:text-white"
+                            />
+
+                            <p class="mt-1 text-xs text-gray-400">
+                                @lang('customer_database::app.index.import-modal.file-help')
+                            </p>
+                        </div>
+
+                        <p v-if="importError" class="text-xs font-medium text-red-600 dark:text-red-400">
+                            @{{ importError }}
+                        </p>
+
+                        <!-- Loading Banner -->
+                        <div
+                            v-if="isImporting"
+                            class="flex items-center gap-3 rounded-md bg-blue-50 p-3 text-sm text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                        >
+                            <svg class="h-5 w-5 animate-spin text-brandColor" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                            </svg>
+                            <span>@lang('customer_database::app.index.import-modal.processing')</span>
+                        </div>
+                    </div>
+                </x-slot>
+
+                <x-slot:footer>
+                    <div class="flex items-center justify-end gap-2">
+                        <button
+                            type="button"
+                            class="secondary-button"
+                            @click="$refs.importModal.close()"
+                            :disabled="isImporting"
+                        >
+                            @lang('customer_database::app.index.cancel-btn')
+                        </button>
+
+                        <button
+                            type="button"
+                            class="primary-button"
+                            @click="uploadExcelFile"
+                            :disabled="isImporting || !selectedImportFile"
+                        >
+                            <span v-if="isImporting">@lang('customer_database::app.index.import-modal.uploading-btn')</span>
+                            <span v-else>@lang('customer_database::app.index.import-modal.start-btn')</span>
+                        </button>
+                    </div>
+                </x-slot>
+            </x-admin::modal>
+
+            <!-- Import Results Summary Modal -->
+            <x-admin::modal ref="importResultModal" size="large">
+                <x-slot:header>
+                    <p class="text-lg font-bold text-gray-800 dark:text-white">
+                        @lang('customer_database::app.index.import-modal.results-title')
+                    </p>
+                </x-slot>
+
+                <x-slot:content>
+                    <div class="flex flex-col gap-4" style="max-height: 75vh; overflow-y: auto;">
+                        <!-- Summary Cards -->
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="rounded-lg bg-gray-50 p-3 text-center dark:bg-gray-800">
+                                <div class="text-xs text-gray-500 dark:text-gray-400">@lang('customer_database::app.index.import-modal.total-rows')</div>
+                                <div class="text-xl font-bold text-gray-800 dark:text-white">@{{ importResult.total }}</div>
+                            </div>
+
+                            <div class="rounded-lg bg-emerald-50 p-3 text-center dark:bg-emerald-950/40">
+                                <div class="text-xs text-emerald-600 dark:text-emerald-400">@lang('customer_database::app.index.import-modal.imported-count')</div>
+                                <div class="text-xl font-bold text-emerald-700 dark:text-emerald-300">@{{ importResult.created_count }}</div>
+                            </div>
+
+                            <div class="rounded-lg bg-amber-50 p-3 text-center dark:bg-amber-950/40">
+                                <div class="text-xs text-amber-600 dark:text-amber-400">@lang('customer_database::app.index.import-modal.skipped-count')</div>
+                                <div class="text-xl font-bold text-amber-700 dark:text-amber-300">@{{ importResult.skipped_count }}</div>
+                            </div>
+                        </div>
+
+                        <!-- Skipped Contacts Breakdown -->
+                        <div v-if="importResult.skipped && importResult.skipped.length > 0">
+                            <h4 class="mb-2 text-sm font-bold text-amber-800 dark:text-amber-400">
+                                @lang('customer_database::app.index.import-modal.skipped-heading') (@{{ importResult.skipped.length }})
+                            </h4>
+
+                            <div
+                                ref="skippedTableContainer"
+                                class="rounded-lg border border-amber-200 bg-amber-50/30 text-xs dark:border-amber-900/50 dark:bg-gray-800"
+                                style="max-height: 260px; overflow-y: auto; overflow-x: auto;"
+                            >
+                                <table class="w-full text-left" style="border-collapse: separate; border-spacing: 0;">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" style="position: sticky; top: 0; z-index: 10; background-color: #fef3c7;" class="border-b border-amber-200 px-3 py-2 font-bold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">Row</th>
+                                            <th scope="col" style="position: sticky; top: 0; z-index: 10; background-color: #fef3c7;" class="border-b border-amber-200 px-3 py-2 font-bold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">Name</th>
+                                            <th scope="col" style="position: sticky; top: 0; z-index: 10; background-color: #fef3c7;" class="border-b border-amber-200 px-3 py-2 font-bold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">Mobile Number</th>
+                                            <th scope="col" style="position: sticky; top: 0; z-index: 10; background-color: #fef3c7;" class="border-b border-amber-200 px-3 py-2 font-bold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">Location</th>
+                                            <th scope="col" style="position: sticky; top: 0; z-index: 10; background-color: #fef3c7;" class="border-b border-amber-200 px-3 py-2 font-bold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">Address</th>
+                                            <th scope="col" style="position: sticky; top: 0; z-index: 10; background-color: #fef3c7;" class="border-b border-amber-200 px-3 py-2 font-bold text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">Reason</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-amber-200/60 bg-white text-gray-700 dark:divide-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                        <tr v-for="(item, idx) in importResult.skipped" :key="idx">
+                                            <td class="px-3 py-2 font-mono text-gray-500">@{{ item.row }}</td>
+                                            <td class="px-3 py-2 font-medium">@{{ item.name }}</td>
+                                            <td class="px-3 py-2 font-mono">@{{ item.mobile_number }}</td>
+                                            <td class="px-3 py-2">@{{ item.location }}</td>
+                                            <td class="truncate px-3 py-2" style="max-width: 180px;" :title="item.address">@{{ item.address }}</td>
+                                            <td class="px-3 py-2 font-medium text-amber-700 dark:text-amber-300">@{{ item.reason }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </x-slot>
+
+                <x-slot:footer>
+                    <div class="flex items-center justify-end">
+                        <button
+                            type="button"
+                            class="primary-button"
+                            @click="closeImportResultModal"
+                        >
+                            @lang('customer_database::app.index.import-modal.done-btn')
+                        </button>
+                    </div>
+                </x-slot>
+            </x-admin::modal>
         </script>
 
         <script type="module">
@@ -355,6 +532,15 @@
                     return {
                         isProcessing: false,
                         isEditMode: false,
+                        isImporting: false,
+                        selectedImportFile: null,
+                        importError: '',
+                        importResult: {
+                            total: 0,
+                            created_count: 0,
+                            skipped_count: 0,
+                            skipped: [],
+                        },
                     };
                 },
 
@@ -453,6 +639,79 @@
                                 this.$emitter.emit('add-flash', { type: 'error', message });
                             }
                         });
+                    },
+
+                    openImportModal() {
+                        this.selectedImportFile = null;
+                        this.importError = '';
+
+                        if (this.$refs.importFileInput) {
+                            this.$refs.importFileInput.value = '';
+                        }
+
+                        this.$refs.importModal.open();
+                    },
+
+                    onImportFileChange(e) {
+                        this.importError = '';
+                        const files = e.target.files;
+                        this.selectedImportFile = files && files.length > 0 ? files[0] : null;
+                    },
+
+                    uploadExcelFile() {
+                        if (! this.selectedImportFile) {
+                            this.importError = 'Please choose an Excel or CSV file first.';
+
+                            return;
+                        }
+
+                        const formData = new FormData();
+                        formData.append('file', this.selectedImportFile);
+
+                        this.isImporting = true;
+                        this.importError = '';
+
+                        this.$axios.post("{{ route('admin.customer_database.import') }}", formData, {
+                            headers: {
+                                'Content-Type': 'multipart/form-data',
+                            },
+                        })
+                            .then(response => {
+                                this.isImporting = false;
+                                this.$refs.importModal.close();
+
+                                this.importResult = {
+                                    total: response.data.total || 0,
+                                    created_count: response.data.created_count || 0,
+                                    skipped_count: response.data.skipped_count || 0,
+                                    skipped: response.data.skipped || [],
+                                };
+
+                                this.$refs.datagrid.get();
+                                this.$refs.importResultModal.open();
+
+                                this.$nextTick(() => {
+                                    if (this.$refs.skippedTableContainer) {
+                                        this.$refs.skippedTableContainer.scrollTop = 0;
+                                    }
+                                });
+
+                                this.$emitter.emit('add-flash', {
+                                    type: (this.importResult.skipped_count > 0 && this.importResult.created_count === 0) ? 'warning' : 'success',
+                                    message: response.data.message,
+                                });
+                            })
+                            .catch(error => {
+                                this.isImporting = false;
+                                const message = error?.response?.data?.message || 'Failed to import customers. Please check file format.';
+                                this.importError = message;
+                                this.$emitter.emit('add-flash', { type: 'error', message });
+                            });
+                    },
+
+                    closeImportResultModal() {
+                        this.$refs.importResultModal.close();
+                        this.$refs.datagrid.get();
                     },
                 },
             });

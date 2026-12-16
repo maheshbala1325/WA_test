@@ -25,8 +25,17 @@
                 </div>
             </div>
 
-            <!-- Start New Chat Button -->
+            <!-- Start New Chat & Settings Buttons -->
             <div class="flex items-center gap-2">
+                @if (bouncer()->hasPermission('whatsapp.settings'))
+                    <a
+                        href="{{ route('admin.whatsapp.settings.edit') }}"
+                        class="secondary-button flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold"
+                    >
+                        <span>Settings</span>
+                    </a>
+                @endif
+
                 <button
                     type="button"
                     onclick="window.dispatchEvent(new CustomEvent('open-new-whatsapp-modal'))"

@@ -27,6 +27,7 @@ class WorkspaceRoutes
 
         abort_unless($request->routeIs(
             'krayin.home', 'privacy_policy', 'data_deletion',
+            'super_admin.*',
             'admin.session.*', 'admin.auth.socialite.*', 'admin.forgot_password.*', 'admin.reset_password.*',
             'admin.user.account.*', 'admin.datagrid.*',
             'admin.whatsapp.*', 'admin.whatsapp_broadcast.*', 'admin.customer_database.*', 'whatsapp.webhook.*', 'admin.leads.view',

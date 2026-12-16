@@ -158,6 +158,15 @@ class CustomerDataGrid extends DataGrid
      */
     public function prepareMassActions(): void
     {
+        if (bouncer()->hasPermission('whatsapp_broadcast.create')) {
+            $this->addMassAction([
+                'icon' => 'icon-message',
+                'title' => trans('customer_database::app.index.datagrid.broadcast-message'),
+                'method' => 'POST',
+                'url' => route('admin.whatsapp_broadcast.campaigns.prepare'),
+            ]);
+        }
+
         if (bouncer()->hasPermission('customer_database.delete')) {
             $this->addMassAction([
                 'icon' => 'icon-delete',

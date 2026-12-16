@@ -2,6 +2,8 @@
 
 namespace Webkul\WhatsApp\Http\Controllers;
 
+use App\Models\Tenant;
+use App\Services\TenancyManager;
 use Barryvdh\Debugbar\Facades\Debugbar;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -44,17 +46,37 @@ class WebhookController extends Controller
             ?? ($_GET['hub_challenge'] ?? null)
             ?? ($_GET['hub.challenge'] ?? null);
 
-        $expected = config('whatsapp.verify_token');
+        $tenancy = app(TenancyManager::class);
+        $initializedHere = false;
 
-        if ($mode === 'subscribe' && is_string($expected) && $expected !== '' && is_string($token) && hash_equals($expected, $token)) {
-            return response((string) $challenge, 200, [
-                'Content-Type' => 'text/plain; charset=utf-8',
-            ]);
+        if (! $tenancy->check() && is_string($token) && $token !== '') {
+            $matchedTenant = Tenant::with('domains')
+                ->where('whatsapp_verify_token', $token)
+                ->first();
+
+            if ($matchedTenant && $matchedTenant->isActive()) {
+                $tenancy->initialize($matchedTenant, $request);
+                $initializedHere = true;
+            }
         }
 
-        return response('Forbidden', 403, [
-            'Content-Type' => 'text/plain; charset=utf-8',
-        ]);
+        try {
+            $expected = config('whatsapp.verify_token');
+
+            if ($mode === 'subscribe' && is_string($expected) && $expected !== '' && is_string($token) && hash_equals($expected, $token)) {
+                return response((string) $challenge, 200, [
+                    'Content-Type' => 'text/plain; charset=utf-8',
+                ]);
+            }
+
+            return response('Forbidden', 403, [
+                'Content-Type' => 'text/plain; charset=utf-8',
+            ]);
+        } finally {
+            if ($initializedHere) {
+                $tenancy->end();
+            }
+        }
     }
 
     /**
@@ -67,29 +89,56 @@ class WebhookController extends Controller
             Debugbar::disable();
         }
 
-        if (! $this->verifySignature($request)) {
-            Log::warning('WhatsApp webhook: invalid signature');
-
-            return response('Invalid signature', 403, ['Content-Type' => 'text/plain']);
-        }
-
+        $tenancy = app(TenancyManager::class);
+        $initializedHere = false;
         $payload = $request->all();
 
-        foreach (data_get($payload, 'entry', []) as $entry) {
-            foreach (data_get($entry, 'changes', []) as $change) {
-                $value = data_get($change, 'value', []);
+        if (! $tenancy->check()) {
+            $phoneNumberId = data_get($payload, 'entry.0.changes.0.value.metadata.phone_number_id');
 
-                foreach (data_get($value, 'messages', []) as $message) {
-                    ProcessInboundWhatsAppMessage::dispatchSync($message, $value);
-                }
+            if (is_string($phoneNumberId) && $phoneNumberId !== '') {
+                $matchedTenant = Tenant::with('domains')
+                    ->where('whatsapp_phone_number_id', $phoneNumberId)
+                    ->first();
 
-                foreach (data_get($value, 'statuses', []) as $status) {
-                    $this->handleStatusUpdate($status);
+                if ($matchedTenant) {
+                    if (! $matchedTenant->isActive()) {
+                        return response('Workspace suspended', 403, ['Content-Type' => 'text/plain']);
+                    }
+
+                    $tenancy->initialize($matchedTenant, $request);
+                    $initializedHere = true;
                 }
             }
         }
 
-        return response('EVENT_RECEIVED', 200, ['Content-Type' => 'text/plain']);
+        try {
+            if (! $this->verifySignature($request)) {
+                Log::warning('WhatsApp webhook: invalid signature');
+
+                return response('Invalid signature', 403, ['Content-Type' => 'text/plain']);
+            }
+
+            foreach (data_get($payload, 'entry', []) as $entry) {
+                foreach (data_get($entry, 'changes', []) as $change) {
+                    $value = data_get($change, 'value', []);
+
+                    foreach (data_get($value, 'messages', []) as $message) {
+                        ProcessInboundWhatsAppMessage::dispatchSync($message, $value);
+                    }
+
+                    foreach (data_get($value, 'statuses', []) as $status) {
+                        $this->handleStatusUpdate($status);
+                    }
+                }
+            }
+
+            return response('EVENT_RECEIVED', 200, ['Content-Type' => 'text/plain']);
+        } finally {
+            if ($initializedHere) {
+                $tenancy->end();
+            }
+        }
     }
 
     protected function handleStatusUpdate(array $status): void

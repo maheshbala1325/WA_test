@@ -32,9 +32,6 @@
     <div class="flex items-center gap-1.5 max-md:hidden">
         <!-- Mega Search Bar -->
         @include('admin::components.layouts.header.desktop.mega-search')
-
-        <!-- Quick Creation Bar -->
-        @include('admin::components.layouts.header.quick-creation')
     </div>
 
     <div class="flex items-center gap-2 sm:gap-3">
@@ -51,11 +48,6 @@
 
         <!-- System Event Notifications Bell -->
         <x-admin::notifications.header-bell />
-
-        <div class="md:hidden">
-            <!-- Quick Creation Bar -->
-            @include('admin::components.layouts.header.quick-creation')
-        </div>
         
         <!-- Admin profile -->
         <x-admin::dropdown position="bottom-{{ in_array(app()->getLocale(), ['fa', 'ar']) ? 'left' : 'right' }}">

@@ -54,6 +54,8 @@ return [
             'send-all-customers' => 'Send to all customers in Customer Database',
             'paste-numbers' => 'Or paste mobile numbers (comma or newline separated)',
             'paste-placeholder' => '919876543210, 919876543211',
+            'selected-recipients-info' => ':count recipient number(s) pre-filled from selected customers.',
+            'skipped-recipients-info' => ':count selected customer(s) skipped due to missing mobile number.',
             'cancel-btn' => 'Cancel',
             'queue-btn' => 'Queue Broadcast',
             'queued-success' => 'Broadcast campaign queued successfully.',

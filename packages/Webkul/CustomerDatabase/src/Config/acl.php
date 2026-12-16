@@ -9,7 +9,11 @@ return [
     ], [
         'key' => 'customer_database.create',
         'name' => 'customer_database::app.acl.create',
-        'route' => ['admin.customer_database.store'],
+        'route' => [
+            'admin.customer_database.store',
+            'admin.customer_database.import',
+            'admin.customer_database.download_sample',
+        ],
         'sort' => 1,
     ], [
         'key' => 'customer_database.edit',

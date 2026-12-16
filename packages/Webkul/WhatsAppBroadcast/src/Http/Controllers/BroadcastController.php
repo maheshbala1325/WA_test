@@ -22,13 +22,13 @@ class BroadcastController extends Controller
     /**
      * Display the WhatsApp Broadcast dashboard or return campaigns JSON.
      */
-    public function index(): View|JsonResponse
+    public function index(Request $request): View|JsonResponse
     {
         $campaigns = WhatsAppBroadcastCampaign::orderByDesc('id')->get();
         $templates = WhatsAppTemplate::orderByDesc('id')->get();
         $customerCount = Customer::count();
 
-        if (request()->ajax()) {
+        if ($request->ajax()) {
             return response()->json([
                 'campaigns' => $campaigns,
                 'templates' => $templates,
@@ -37,11 +37,83 @@ class BroadcastController extends Controller
             ]);
         }
 
+        $initialDraft = $request->boolean('compose')
+            ? $request->session()->pull('whatsapp_broadcast.draft')
+            : null;
+
+        if (! $request->boolean('compose')) {
+            $request->session()->forget('whatsapp_broadcast.draft');
+        }
+
         return view('whatsapp_broadcast::admin.index', compact(
             'campaigns',
             'templates',
-            'customerCount'
+            'customerCount',
+            'initialDraft'
         ));
+    }
+
+    /**
+     * Prepare a broadcast campaign draft from selected Customer IDs and return redirect URL.
+     */
+    public function prepareCampaignDraft(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'indices' => ['required', 'array', 'min:1'],
+            'indices.*' => ['integer'],
+        ]);
+
+        $customers = Customer::query()
+            ->select(['id', 'name', 'mobile_number'])
+            ->whereIn('id', $validated['indices'])
+            ->orderBy('id')
+            ->get();
+
+        $recipientsByNumber = [];
+        $skippedCount = 0;
+
+        foreach ($customers as $customer) {
+            $rawMobile = (string) $customer->mobile_number;
+            $normalized = $this->whatsAppService->normalizeNumber($rawMobile);
+
+            if ($normalized === '') {
+                $skippedCount++;
+
+                continue;
+            }
+
+            $displayNumber = $this->stripCountryPrefix($rawMobile);
+
+            if ($displayNumber === '') {
+                $displayNumber = $this->stripCountryPrefix($normalized);
+            }
+
+            if (! isset($recipientsByNumber[$normalized])) {
+                $recipientsByNumber[$normalized] = [
+                    'customer_id' => $customer->id,
+                    'customer_name' => $customer->name,
+                    'mobile_number' => $displayNumber,
+                ];
+            }
+        }
+
+        if (empty($recipientsByNumber)) {
+            return response()->json([
+                'message' => 'None of the selected customers have a valid mobile number.',
+            ], 422);
+        }
+
+        $request->session()->put('whatsapp_broadcast.draft', [
+            'customer_ids' => array_values(array_unique(array_column($recipientsByNumber, 'customer_id'))),
+            'mobile_numbers' => array_values(array_column($recipientsByNumber, 'mobile_number')),
+            'selected_count' => $customers->count(),
+            'valid_count' => count($recipientsByNumber),
+            'skipped_count' => $skippedCount,
+        ]);
+
+        return response()->json([
+            'redirect_url' => route('admin.whatsapp_broadcast.index', ['compose' => 1]),
+        ]);
     }
 
     /**
@@ -203,6 +275,8 @@ class BroadcastController extends Controller
             'template_name' => ['required', 'string', 'max:255'],
             'template_language' => ['nullable', 'string', 'max:32'],
             'send_all_customers' => ['nullable', 'boolean'],
+            'customer_ids' => ['nullable', 'array'],
+            'customer_ids.*' => ['integer'],
             'mobile_numbers' => ['nullable', 'string'],
         ]);
 
@@ -215,29 +289,52 @@ class BroadcastController extends Controller
                 ->where('mobile_number', '!=', '')
                 ->get();
 
-            foreach ($customers as $customer) {
-                $normalized = $this->whatsAppService->normalizeNumber($customer->mobile_number);
-
-                if ($normalized !== '') {
-                    $recipientsByNumber[$normalized] = [
-                        'customer_id' => $customer->id,
-                        'customer_name' => $customer->name,
-                        'mobile_number' => $normalized,
-                    ];
-                }
-            }
+            $this->indexCustomersByNormalizedNumber($customers, $recipientsByNumber);
         }
 
         if (filled($validated['mobile_numbers'] ?? null)) {
             $rawNumbers = preg_split('/[\s,;]+/', trim($validated['mobile_numbers'])) ?: [];
+            $knownCustomersByNumber = [];
+
+            if (! empty($validated['customer_ids'])) {
+                $selectedCustomers = Customer::query()
+                    ->select(['id', 'name', 'mobile_number'])
+                    ->whereIn('id', $validated['customer_ids'])
+                    ->get();
+
+                $this->indexCustomersByNormalizedNumber($selectedCustomers, $knownCustomersByNumber);
+            }
+
+            $lookupCandidates = [];
+
+            foreach ($rawNumbers as $raw) {
+                $rawString = trim((string) $raw);
+                $normalized = $this->whatsAppService->normalizeNumber($rawString);
+
+                if ($normalized !== '' && ! isset($recipientsByNumber[$normalized]) && ! isset($knownCustomersByNumber[$normalized])) {
+                    $lookupCandidates[] = $rawString;
+                    $lookupCandidates[] = $normalized;
+                }
+            }
+
+            if (! empty($lookupCandidates)) {
+                $matchedCustomers = Customer::query()
+                    ->select(['id', 'name', 'mobile_number'])
+                    ->whereIn('mobile_number', array_values(array_unique($lookupCandidates)))
+                    ->get();
+
+                $this->indexCustomersByNormalizedNumber($matchedCustomers, $knownCustomersByNumber);
+            }
 
             foreach ($rawNumbers as $raw) {
                 $normalized = $this->whatsAppService->normalizeNumber((string) $raw);
 
                 if ($normalized !== '' && ! isset($recipientsByNumber[$normalized])) {
+                    $known = $knownCustomersByNumber[$normalized] ?? null;
+
                     $recipientsByNumber[$normalized] = [
-                        'customer_id' => null,
-                        'customer_name' => null,
+                        'customer_id' => $known['customer_id'] ?? null,
+                        'customer_name' => $known['customer_name'] ?? null,
                         'mobile_number' => $normalized,
                     ];
                 }
@@ -318,5 +415,37 @@ class BroadcastController extends Controller
             'campaign' => $campaign,
             'logs' => $logs,
         ]);
+    }
+
+    /**
+     * Strip non-digits and leading 0 / 91 prefixes for clean 10-digit display in the compose box.
+     */
+    protected function stripCountryPrefix(string $rawMobile): string
+    {
+        $digits = ltrim((string) preg_replace('/\D/', '', $rawMobile), '0');
+
+        if (strlen($digits) > 10 && str_starts_with($digits, '91')) {
+            $digits = ltrim(substr($digits, 2), '0');
+        }
+
+        return $digits;
+    }
+
+    /**
+     * Index customers by normalized mobile number for campaign log attribution.
+     */
+    protected function indexCustomersByNormalizedNumber(iterable $customers, array &$map): void
+    {
+        foreach ($customers as $customer) {
+            $normalized = $this->whatsAppService->normalizeNumber((string) $customer->mobile_number);
+
+            if ($normalized !== '' && ! isset($map[$normalized])) {
+                $map[$normalized] = [
+                    'customer_id' => $customer->id,
+                    'customer_name' => $customer->name,
+                    'mobile_number' => $normalized,
+                ];
+            }
+        }
     }
 }

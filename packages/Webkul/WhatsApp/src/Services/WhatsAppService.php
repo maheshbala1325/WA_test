@@ -338,4 +338,80 @@ class WhatsAppService
 
         return $cleaned;
     }
+
+    /**
+     * Verify Meta WhatsApp Cloud API credentials (Phone Number ID + optional WABA ID).
+     *
+     * @return array{ok: bool, message: string}
+     */
+    public static function verifyCredentials(
+        ?string $phoneNumberId,
+        ?string $accessToken,
+        ?string $businessAccountId = null,
+        ?string $apiVersion = 'v21.0'
+    ): array {
+        $phoneNumberId = trim((string) $phoneNumberId);
+        $accessToken = trim((string) $accessToken);
+        $businessAccountId = trim((string) $businessAccountId);
+        $version = preg_match('/^v\d+(\.\d+)?$/', (string) $apiVersion) ? (string) $apiVersion : 'v21.0';
+
+        if ($phoneNumberId === '' || $accessToken === '') {
+            return [
+                'ok' => false,
+                'message' => 'Phone Number ID and Permanent Access Token are required to test the Meta connection.',
+            ];
+        }
+
+        try {
+            $response = Http::withToken($accessToken)
+                ->timeout(10)
+                ->get("https://graph.facebook.com/{$version}/{$phoneNumberId}", [
+                    'fields' => 'id,display_phone_number,verified_name,quality_rating',
+                ]);
+
+            if (! $response->successful()) {
+                $body = $response->json();
+                $error = data_get($body, 'error.error_user_msg')
+                    ?: data_get($body, 'error.message')
+                    ?: "Meta API returned HTTP {$response->status()}.";
+
+                return [
+                    'ok' => false,
+                    'message' => $error,
+                ];
+            }
+
+            $data = $response->json();
+            $displayNumber = $data['display_phone_number'] ?? $phoneNumberId;
+            $verifiedName = $data['verified_name'] ?? 'Verified';
+            $quality = $data['quality_rating'] ?? 'UNKNOWN';
+
+            if ($businessAccountId !== '') {
+                $wabaResponse = Http::withToken($accessToken)
+                    ->timeout(10)
+                    ->get("https://graph.facebook.com/{$version}/{$businessAccountId}", [
+                        'fields' => 'id,name',
+                    ]);
+
+                if (! $wabaResponse->successful()) {
+                    $wabaErr = data_get($wabaResponse->json(), 'error.message') ?: 'Invalid WABA ID.';
+
+                    return [
+                        'ok' => false,
+                        'message' => "Phone Number ID OK ({$displayNumber}), but WABA check failed: {$wabaErr}",
+                    ];
+                }
+            }
+
+            return [
+                'ok' => true,
+                'message' => "Connected! Number: {$displayNumber} | Verified Name: {$verifiedName} | Quality: {$quality}",
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => false,
+                'message' => 'Could not reach Meta Graph API: '.$e->getMessage(),
+            ];
+        }
+    }
 }

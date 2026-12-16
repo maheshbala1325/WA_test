@@ -36,6 +36,7 @@ return [
 
         'database' => [
             'driver' => 'database',
+            'connection' => env('QUEUE_DATABASE_CONNECTION', 'central'),
             'table' => 'jobs',
             'queue' => 'default',
             'retry_after' => 90,
@@ -69,6 +70,11 @@ return [
 
     ],
 
+    'batching' => [
+        'database' => env('QUEUE_DATABASE_CONNECTION', 'central'),
+        'table' => 'job_batches',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Failed Queue Jobs
@@ -82,7 +88,7 @@ return [
 
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
-        'database' => env('DB_CONNECTION', 'mysql'),
+        'database' => env('QUEUE_FAILED_DATABASE', 'central'),
         'table' => 'failed_jobs',
     ],
 

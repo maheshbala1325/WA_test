@@ -9,6 +9,7 @@ return [
         'title' => 'WhatsApp',
         'chat' => 'Chat',
         'send' => 'Send Messages',
+        'settings' => 'Manage WhatsApp Settings',
     ],
 
     'chat' => [

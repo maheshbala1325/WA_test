@@ -68,6 +68,18 @@
                             </button>
                         </template>
 
+                        <!-- Direct Button for option-less mass actions (e.g. Broadcast Message) -->
+                        <template v-else-if="! massAction.options || ! massAction.options.length">
+                            <button
+                                type="button"
+                                class="inline-flex w-full max-w-max cursor-pointer appearance-none items-center justify-between gap-x-2 rounded-md border border-brandColor/40 bg-brandColor/10 px-3 py-1.5 text-center text-sm font-semibold text-brandColor transition-all hover:bg-brandColor hover:text-white dark:border-brandColor/50 dark:bg-brandColor/20"
+                                @click="performMassAction(massAction)"
+                            >
+                                <span v-if="massAction.icon" :class="massAction.icon" class="text-base"></span>
+                                <span>@{{ massAction.title }}</span>
+                            </button>
+                        </template>
+
                         <!-- Standard Dropdown for other mass actions (e.g. Assign Auura Agent) -->
                         <x-admin::dropdown v-else class="rounded-lg dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 dark:focus:border-gray-400">
                             <x-slot:toggle>
@@ -230,6 +242,12 @@
                                         value: this.massActions.value,
                                     })
                                     .then((response) => {
+                                        if (response.data?.redirect_url) {
+                                            window.location.href = response.data.redirect_url;
+
+                                            return;
+                                        }
+
                                         this.$emitter.emit('add-flash', { type: 'success', message: response.data.message });
 
                                         this.$parent.$parent.get();

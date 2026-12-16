@@ -18,7 +18,7 @@ class WhatsAppServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../Config/menu.php', 'menu.admin');
         $this->mergeConfigFrom(__DIR__.'/../Config/acl.php', 'acl');
 
-        $this->app->singleton(WhatsAppService::class, function ($app) {
+        $this->app->bind(WhatsAppService::class, function ($app) {
             return new WhatsAppService(
                 config('whatsapp.phone_number_id'),
                 config('whatsapp.access_token'),
@@ -26,7 +26,7 @@ class WhatsAppServiceProvider extends ServiceProvider
             );
         });
 
-        $this->app->singleton(WhatsAppMediaService::class, function ($app) {
+        $this->app->bind(WhatsAppMediaService::class, function ($app) {
             return new WhatsAppMediaService($app->make(WhatsAppService::class));
         });
     }
