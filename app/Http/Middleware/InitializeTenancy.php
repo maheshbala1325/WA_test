@@ -13,6 +13,10 @@ class InitializeTenancy
 
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->is('up')) {
+            return $next($request);
+        }
+
         $host = strtolower($request->getHost());
 
         if ($this->tenancy->isCentralHost($host)) {

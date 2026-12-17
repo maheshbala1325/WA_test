@@ -14,6 +14,7 @@ class WhatsAppBroadcastCampaign extends Model implements WhatsAppBroadcastCampai
         'name',
         'template_name',
         'template_language',
+        'template_components',
         'recipients_count',
         'sent_count',
         'delivered_count',
@@ -21,6 +22,10 @@ class WhatsAppBroadcastCampaign extends Model implements WhatsAppBroadcastCampai
         'failed_count',
         'status',
         'created_by',
+    ];
+
+    protected $casts = [
+        'template_components' => 'array',
     ];
 
     public function logs(): HasMany

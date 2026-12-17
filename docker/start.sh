@@ -56,6 +56,20 @@ php artisan storage:link --force || true
 # Run pending database migrations
 php artisan migrate --force --no-interaction
 
+# Run central multi-tenancy migrations (super_admins, tenants, tenant_domains, central queue tables)
+php artisan migrate --database=central --path=database/migrations/central --force --no-interaction
+
+# Run pending migrations across any provisioned tenant databases
+php artisan tenants:migrate || echo "Warning: one or more tenant migrations failed; check Super Admin portal."
+
+# Optionally bootstrap/update Super Admin when SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD are provided
+if [ -n "${SUPER_ADMIN_EMAIL:-}" ] && [ -n "${SUPER_ADMIN_PASSWORD:-}" ]; then
+    php artisan super-admin:create \
+        --name="${SUPER_ADMIN_NAME:-Super Admin}" \
+        --email="${SUPER_ADMIN_EMAIL}" \
+        --password="${SUPER_ADMIN_PASSWORD}"
+fi
+
 # Seed initial admin user & CRM defaults only when users table is empty
 USER_COUNT=$(php -r '
     require "vendor/autoload.php";

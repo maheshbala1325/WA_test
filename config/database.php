@@ -65,11 +65,12 @@ return [
 
         'central' => [
             'driver' => 'mysql',
-            'host' => env('CENTRAL_DB_HOST', env('DB_HOST', '127.0.0.1')),
-            'port' => env('CENTRAL_DB_PORT', env('DB_PORT', '3306')),
-            'database' => env('CENTRAL_DB_DATABASE', env('DB_DATABASE', 'wa_test')),
-            'username' => env('CENTRAL_DB_USERNAME', env('DB_USERNAME', 'root')),
-            'password' => env('CENTRAL_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'url' => env('CENTRAL_DB_URL') ?: getenv('DATABASE_URL') ?: getenv('MYSQL_URL') ?: env('DATABASE_URL'),
+            'host' => getenv('CENTRAL_DB_HOST') ?: env('CENTRAL_DB_HOST') ?: getenv('DB_HOST') ?: getenv('MYSQLHOST') ?: (env('DB_HOST') ?: (env('APP_ENV') === 'production' ? 'mysql.railway.internal' : '127.0.0.1')),
+            'port' => getenv('CENTRAL_DB_PORT') ?: env('CENTRAL_DB_PORT') ?: getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: env('DB_PORT', '3306'),
+            'database' => getenv('CENTRAL_DB_DATABASE') ?: env('CENTRAL_DB_DATABASE') ?: getenv('DB_DATABASE') ?: getenv('MYSQLDATABASE') ?: (env('DB_DATABASE') ?: (env('APP_ENV') === 'production' ? 'railway' : 'wa_test')),
+            'username' => getenv('CENTRAL_DB_USERNAME') ?: env('CENTRAL_DB_USERNAME') ?: getenv('DB_USERNAME') ?: getenv('MYSQLUSER') ?: (env('DB_USERNAME') ?: 'root'),
+            'password' => getenv('CENTRAL_DB_PASSWORD') ?: env('CENTRAL_DB_PASSWORD') ?: getenv('DB_PASSWORD') ?: getenv('MYSQLPASSWORD') ?: (env('DB_PASSWORD') ?: ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => 'utf8mb4',
             'collation' => 'utf8mb4_unicode_ci',
@@ -84,11 +85,11 @@ return [
 
         'tenant_admin' => [
             'driver' => 'mysql',
-            'host' => env('TENANT_DB_HOST', env('DB_HOST', '127.0.0.1')),
-            'port' => env('TENANT_DB_PORT', env('DB_PORT', '3306')),
+            'host' => getenv('TENANT_DB_HOST') ?: env('TENANT_DB_HOST') ?: getenv('DB_HOST') ?: getenv('MYSQLHOST') ?: (env('DB_HOST') ?: (env('APP_ENV') === 'production' ? 'mysql.railway.internal' : '127.0.0.1')),
+            'port' => getenv('TENANT_DB_PORT') ?: env('TENANT_DB_PORT') ?: getenv('DB_PORT') ?: getenv('MYSQLPORT') ?: env('DB_PORT', '3306'),
             'database' => null,
-            'username' => env('TENANT_DB_USERNAME', env('DB_USERNAME', 'root')),
-            'password' => env('TENANT_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'username' => getenv('TENANT_DB_USERNAME') ?: env('TENANT_DB_USERNAME') ?: getenv('DB_USERNAME') ?: getenv('MYSQLUSER') ?: (env('DB_USERNAME') ?: 'root'),
+            'password' => getenv('TENANT_DB_PASSWORD') ?: env('TENANT_DB_PASSWORD') ?: getenv('DB_PASSWORD') ?: getenv('MYSQLPASSWORD') ?: (env('DB_PASSWORD') ?: ''),
             'unix_socket' => env('DB_SOCKET', ''),
             'charset' => 'utf8mb4',
             'collation' => 'utf8mb4_unicode_ci',

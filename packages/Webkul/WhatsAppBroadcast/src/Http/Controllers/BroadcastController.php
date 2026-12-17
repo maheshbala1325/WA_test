@@ -6,6 +6,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Webkul\CustomerDatabase\Models\Customer;
@@ -14,6 +15,7 @@ use Webkul\WhatsAppBroadcast\Jobs\ProcessWhatsAppBroadcastJob;
 use Webkul\WhatsAppBroadcast\Models\WhatsAppBroadcastCampaign;
 use Webkul\WhatsAppBroadcast\Models\WhatsAppBroadcastLog;
 use Webkul\WhatsAppBroadcast\Models\WhatsAppTemplate;
+use Webkul\WhatsAppBroadcast\Services\TemplateComponentBuilder;
 
 class BroadcastController extends Controller
 {
@@ -266,6 +268,39 @@ class BroadcastController extends Controller
     }
 
     /**
+     * Upload a header media file to Meta Cloud API and return its temporary media ID.
+     */
+    public function uploadTemplateMedia(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'max:25600', 'mimes:jpeg,jpg,png,webp,mp4,3gp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt'],
+        ]);
+
+        if (empty(config('whatsapp.phone_number_id')) || empty(config('whatsapp.access_token'))) {
+            return response()->json([
+                'message' => 'Meta WhatsApp Phone Number ID and Access Token must be configured before uploading media.',
+            ], 422);
+        }
+
+        $file = $validated['file'];
+        $mediaId = $this->whatsAppService->uploadMedia(
+            $file->getRealPath(),
+            $file->getMimeType() ?: 'application/octet-stream'
+        );
+
+        if (! $mediaId) {
+            return response()->json([
+                'message' => 'Failed to upload header media to Meta Cloud API. Check your WhatsApp credentials and file format.',
+            ], 422);
+        }
+
+        return response()->json([
+            'media_id' => $mediaId,
+            'filename' => $file->getClientOriginalName(),
+        ]);
+    }
+
+    /**
      * Queue a new WhatsApp broadcast campaign.
      */
     public function store(Request $request): JsonResponse
@@ -274,6 +309,8 @@ class BroadcastController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'template_name' => ['required', 'string', 'max:255'],
             'template_language' => ['nullable', 'string', 'max:32'],
+            'template_params' => ['nullable', 'array'],
+            'template_components' => ['nullable', 'array'],
             'send_all_customers' => ['nullable', 'boolean'],
             'customer_ids' => ['nullable', 'array'],
             'customer_ids.*' => ['integer'],
@@ -351,10 +388,22 @@ class BroadcastController extends Controller
             ? trim($validated['template_language'])
             : 'en_US';
 
-        $campaign = DB::transaction(function () use ($validated, $language, $recipientsByNumber) {
-            $campaign = WhatsAppBroadcastCampaign::create([
+        $templateName = trim($validated['template_name']);
+        $template = WhatsAppTemplate::where('name', $templateName)
+            ->where('language', $language)
+            ->first()
+            ?? WhatsAppTemplate::where('name', $templateName)->first();
+
+        $sendComponents = app(TemplateComponentBuilder::class)->build(
+            $template,
+            $validated['template_params'] ?? [],
+            $validated['template_components'] ?? []
+        );
+
+        $campaign = DB::transaction(function () use ($validated, $templateName, $language, $sendComponents, $recipientsByNumber) {
+            $payload = [
                 'name' => trim($validated['name']),
-                'template_name' => trim($validated['template_name']),
+                'template_name' => $templateName,
                 'template_language' => $language,
                 'recipients_count' => count($recipientsByNumber),
                 'sent_count' => 0,
@@ -363,7 +412,13 @@ class BroadcastController extends Controller
                 'failed_count' => 0,
                 'status' => 'processing',
                 'created_by' => auth()->guard('user')->id(),
-            ]);
+            ];
+
+            if (Schema::hasColumn('whatsapp_broadcast_campaigns', 'template_components')) {
+                $payload['template_components'] = ! empty($sendComponents) ? $sendComponents : null;
+            }
+
+            $campaign = WhatsAppBroadcastCampaign::create($payload);
 
             $now = now();
             $logRows = [];

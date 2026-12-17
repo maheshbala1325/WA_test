@@ -17,4 +17,6 @@ Route::controller(BroadcastController::class)->prefix('whatsapp-broadcast')->gro
     Route::post('templates/submit', 'submitTemplate')->name('admin.whatsapp_broadcast.templates.submit');
 
     Route::post('templates/sync', 'syncTemplates')->name('admin.whatsapp_broadcast.templates.sync');
+
+    Route::post('templates/upload-media', 'uploadTemplateMedia')->name('admin.whatsapp_broadcast.templates.upload_media');
 });

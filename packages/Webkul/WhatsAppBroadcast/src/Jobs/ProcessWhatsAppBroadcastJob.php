@@ -51,10 +51,15 @@ class ProcessWhatsAppBroadcastJob implements ShouldQueue
             }
 
             try {
+                $components = is_array($campaign->template_components)
+                    ? $campaign->template_components
+                    : [];
+
                 $result = $whatsAppService->sendTemplate(
                     $log->mobile_number,
                     $campaign->template_name,
-                    $campaign->template_language ?: 'en_US'
+                    $campaign->template_language ?: 'en_US',
+                    $components
                 );
 
                 $waMessageId = data_get($result, 'body.messages.0.id');
