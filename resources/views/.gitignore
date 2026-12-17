@@ -1,2 +1,6 @@
 *
 !.gitignore
+!super-admin/
+!super-admin/*
+!super-admin/tenants/
+!super-admin/tenants/*
