@@ -86,6 +86,67 @@ body {
     box-shadow: none !important;
 }
 
+.attio-logo-wrap {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    max-width: 152px;
+    overflow: hidden;
+    transition: width 0.2s ease, max-width 0.2s ease;
+}
+
+.attio-logo-img {
+    display: block;
+    height: 32px;
+    width: auto;
+    max-width: 152px;
+    object-fit: contain;
+}
+
+@media (min-width: 1024px) {
+    .attio-header-brand {
+        min-width: 184px;
+        justify-content: space-between;
+        transition: min-width 0.2s ease;
+    }
+
+    .attio-header.sidebar-collapsed .attio-header-brand {
+        min-width: 0;
+        gap: 6px;
+    }
+
+    .attio-header.sidebar-collapsed .attio-logo-wrap {
+        width: 36px;
+        max-width: 36px;
+        flex-shrink: 0;
+    }
+
+    .attio-header.sidebar-collapsed .attio-logo-img {
+        height: 32px;
+        width: auto;
+        max-width: none;
+        flex-shrink: 0;
+    }
+
+    .attio-header.sidebar-collapsed .attio-brand-text {
+        display: none;
+    }
+}
+
+.attio-sidebar-toggle-btn {
+    width: 28px !important;
+    height: 28px !important;
+    border-color: transparent !important;
+    background-color: transparent !important;
+    color: var(--attio-text-muted) !important;
+}
+
+.attio-sidebar-toggle-btn:hover {
+    border-color: var(--attio-border) !important;
+    background-color: var(--attio-surface-muted) !important;
+    color: var(--attio-text) !important;
+}
+
 .attio-brand-mark {
     display: inline-flex;
     align-items: center;

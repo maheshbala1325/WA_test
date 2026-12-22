@@ -1,16 +1,22 @@
-<header class="attio-header sticky top-0 z-[10001] flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 transition-all dark:border-gray-800 dark:bg-gray-900" style="min-width: max-content;">
-    <!-- Logo -->
-    <div class="flex items-center gap-2.5">
+@php
+    $isSidebarCollapsed = (bool) (request()->cookie('sidebar_collapsed') ?? 0);
+@endphp
+
+<header id="attio-top-header" class="attio-header {{ $isSidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-not-collapsed' }} sticky top-0 z-[10001] flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 transition-all dark:border-gray-800 dark:bg-gray-900" style="min-width: max-content;">
+    <!-- Logo + Top Collapse Toggle -->
+    <div class="attio-header-brand flex items-center gap-2.5">
         <!-- Sidebar Menu -->
         <x-admin::layouts.sidebar.mobile />
 
         <a href="{{ route('admin.dashboard.index') }}" class="flex items-center gap-2.5 group focus:outline-none">
             @if ($logo = core()->getConfigData('general.general.admin_logo.logo_image'))
-                <img
-                    class="h-8 max-w-[160px] object-contain"
-                    src="{{ Storage::url($logo) }}"
-                    alt="Kick start by KADIT"
-                />
+                <span class="attio-logo-wrap">
+                    <img
+                        class="attio-logo-img"
+                        src="{{ Storage::url($logo) }}"
+                        alt="Kick start by KADIT"
+                    />
+                </span>
             @else
                 <span class="attio-brand-mark">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -18,7 +24,7 @@
                         <path d="M18 4L9 12l9 8" />
                     </svg>
                 </span>
-                <span class="flex flex-col max-sm:hidden">
+                <span class="attio-brand-text flex flex-col max-sm:hidden">
                     <span class="attio-brand-title">
                         Kick start
                     </span>
@@ -28,6 +34,12 @@
                 </span>
             @endif
         </a>
+
+        {!! view_render_event('admin.layout.sidebar.toggle.before') !!}
+
+        <v-sidebar-collapse></v-sidebar-collapse>
+
+        {!! view_render_event('admin.layout.sidebar.toggle.after') !!}
     </div>
 
     <div class="flex items-center gap-1.5 max-md:hidden">
@@ -134,4 +146,87 @@
         </x-admin::dropdown>
     </div>
 </header>
+
+@pushOnce('scripts')
+    <script
+        type="text/x-template"
+        id="v-sidebar-collapse-template"
+    >
+        <button
+            type="button"
+            class="attio-icon-btn attio-sidebar-toggle-btn max-lg:hidden focus:outline-none"
+            :title="isCollapsed
+                ? '@lang('admin::app.layouts.sidebar.expand')'
+                : '@lang('admin::app.layouts.sidebar.collapse')'"
+            :aria-label="isCollapsed
+                ? '@lang('admin::app.layouts.sidebar.expand')'
+                : '@lang('admin::app.layouts.sidebar.collapse')'"
+            @click="toggle"
+        >
+            <svg
+                class="h-4 w-4 transition-transform duration-200"
+                :class="[isCollapsed ? 'rotate-180' : '']"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+                <path d="M9 3v18"></path>
+                <path d="m16 15-3-3 3-3"></path>
+            </svg>
+        </button>
+    </script>
+
+    <script type="module">
+        app.component('v-sidebar-collapse', {
+            template: '#v-sidebar-collapse-template',
+
+            data() {
+                return {
+                    isCollapsed: {{ request()->cookie('sidebar_collapsed') ?? 0 }},
+                }
+            },
+
+            methods: {
+                toggle() {
+                    this.isCollapsed = parseInt(this.isCollapsedCookie()) ? 0 : 1;
+
+                    var expiryDate = new Date();
+                    expiryDate.setMonth(expiryDate.getMonth() + 1);
+
+                    document.cookie = 'sidebar_collapsed=' + this.isCollapsed + '; path=/; expires=' + expiryDate.toGMTString();
+
+                    if (this.$root.$refs.appLayout) {
+                        this.$root.$refs.appLayout.classList.toggle('sidebar-collapsed', Boolean(this.isCollapsed));
+                        this.$root.$refs.appLayout.classList.toggle('sidebar-not-collapsed', ! this.isCollapsed);
+                    }
+
+                    const header = document.getElementById('attio-top-header');
+                    if (header) {
+                        header.classList.toggle('sidebar-collapsed', Boolean(this.isCollapsed));
+                        header.classList.toggle('sidebar-not-collapsed', ! this.isCollapsed);
+                    }
+                },
+
+                isCollapsedCookie() {
+                    const cookies = document.cookie.split(';');
+
+                    for (const cookie of cookies) {
+                        const [name, value] = cookie.trim().split('=');
+
+                        if (name === 'sidebar_collapsed') {
+                            return value;
+                        }
+                    }
+
+                    return 0;
+                },
+            },
+        });
+    </script>
+@endPushOnce
 

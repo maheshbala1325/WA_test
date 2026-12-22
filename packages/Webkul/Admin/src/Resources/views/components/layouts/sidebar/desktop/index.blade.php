@@ -3,7 +3,7 @@
     ref="sidebar"
     class="attio-sidebar duration-80 fixed top-[56px] z-[10002] h-full w-[200px] border-gray-200 bg-white pt-3 transition-all group-[.sidebar-collapsed]/container:w-[70px] dark:border-gray-800 dark:bg-gray-900 max-lg:hidden ltr:border-r rtl:border-l"
 >
-    <div class="journal-scroll h-[calc(100vh-100px)] overflow-hidden group-[.sidebar-collapsed]/container:overflow-visible">
+    <div class="journal-scroll h-[calc(100vh-68px)] overflow-hidden group-[.sidebar-collapsed]/container:overflow-visible">
         <nav class="grid w-full gap-0.5 px-2.5">
             <!-- Navigation Menu -->
             @foreach (menu()->getItems('admin') as $menuItem)
@@ -158,87 +158,4 @@
         </nav>
     </div>
 
-    {!! view_render_event('admin.layout.sidebar.toggle.before') !!}
-
-    <!-- Collapse menu -->
-    <v-sidebar-collapse></v-sidebar-collapse>
-
-    {!! view_render_event('admin.layout.sidebar.toggle.after') !!}
 </div>
-
-@pushOnce('scripts')
-    <script
-        type="text/x-template"
-        id="v-sidebar-collapse-template"
-    >
-        <div
-            class="fixed bottom-0 w-full max-w-[200px] cursor-pointer border-t border-gray-200 bg-white px-4 py-2 transition-all duration-300 hover:bg-gray-50 dark:border-gray-800 dark:bg-gray-900 dark:hover:bg-gray-950 max-lg:hidden"
-            :class="{'max-w-[70px]': isCollapsed}"
-            :title="isCollapsed
-                ? '@lang('admin::app.layouts.sidebar.expand')'
-                : '@lang('admin::app.layouts.sidebar.collapse')'"
-            @click="toggle"
-        >
-            <div class="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
-                <svg
-                    class="h-4 w-4 transition-transform"
-                    :class="[isCollapsed ? 'rotate-180' : '']"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.75"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                >
-                    <rect width="18" height="18" x="3" y="3" rx="2"></rect>
-                    <path d="M9 3v18"></path>
-                    <path d="m16 15-3-3 3-3"></path>
-                </svg>
-                <span v-if="! isCollapsed">Collapse</span>
-            </div>
-        </div>
-    </script>
-
-    <script type="module">
-        app.component('v-sidebar-collapse', {
-            template: '#v-sidebar-collapse-template',
-
-            data() {
-                return {
-                    isCollapsed: {{ request()->cookie('sidebar_collapsed') ?? 0 }},
-                }
-            },
-
-            methods: {
-                toggle() {
-                    this.isCollapsed = parseInt(this.isCollapsedCookie()) ? 0 : 1;
-
-                    var expiryDate = new Date();
-
-                    expiryDate.setMonth(expiryDate.getMonth() + 1);
-
-                    document.cookie = 'sidebar_collapsed=' + this.isCollapsed + '; path=/; expires=' + expiryDate.toGMTString();
-
-                    this.$root.$refs.appLayout.classList.toggle('sidebar-collapsed');
-
-                    this.$root.$refs.appLayout.classList.toggle('sidebar-not-collapsed');
-                },
-
-                isCollapsedCookie() {
-                    const cookies = document.cookie.split(';');
-
-                    for (const cookie of cookies) {
-                        const [name, value] = cookie.trim().split('=');
-
-                        if (name === 'sidebar_collapsed') {
-                            return value;
-                        }
-                    }
-
-                    return 0;
-                },
-            },
-        });
-    </script>
-@endPushOnce
