@@ -1,0 +1,1043 @@
+/* ==========================================================================
+   Attio + Shadcn UI Design System (Inter · Lucide · Hairline Tailwind Tokens)
+   ========================================================================== */
+
+:root {
+    --attio-bg: #fcfcfd;
+    --attio-surface: #ffffff;
+    --attio-surface-subtle: #fafafa;
+    --attio-surface-muted: #f4f4f5;
+    --attio-border: #e4e4e7;
+    --attio-border-subtle: #f1f1f4;
+    --attio-text: #09090b;
+    --attio-text-secondary: #52525b;
+    --attio-text-muted: #71717a;
+    --attio-primary: #0284c7;
+    --attio-primary-hover: #0369a1;
+    --attio-active-bg: #eff6ff;
+    --attio-active-text: #2563eb;
+    --attio-ring: rgba(37, 99, 235, 0.16);
+}
+
+.dark {
+    --attio-bg: #09090b;
+    --attio-surface: #111113;
+    --attio-surface-subtle: #141417;
+    --attio-surface-muted: #1c1c21;
+    --attio-border: #27272a;
+    --attio-border-subtle: #1f1f23;
+    --attio-text: #fafafa;
+    --attio-text-secondary: #a1a1aa;
+    --attio-text-muted: #71717a;
+    --attio-primary: #0ea5e9;
+    --attio-primary-hover: #0284c7;
+    --attio-active-bg: rgba(37, 99, 235, 0.16);
+    --attio-active-text: #60a5fa;
+}
+
+html,
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Main Admin Canvas & Layout Offsets */
+.attio-main-canvas {
+    min-height: calc(100vh - 56px);
+    background-color: var(--attio-bg) !important;
+    padding-top: 16px;
+}
+
+.attio-page-content {
+    padding-left: 20px;
+    padding-right: 20px;
+    padding-bottom: 20px;
+}
+
+.attio-page-content.has-footer {
+    padding-bottom: 72px;
+}
+
+@media (min-width: 1024px) {
+    html[dir="ltr"] .attio-page-content {
+        padding-left: 220px;
+    }
+
+    html[dir="ltr"] .sidebar-collapsed .attio-page-content {
+        padding-left: 90px;
+    }
+
+    html[dir="rtl"] .attio-page-content {
+        padding-right: 220px;
+    }
+
+    html[dir="rtl"] .sidebar-collapsed .attio-page-content {
+        padding-right: 90px;
+    }
+}
+
+/* Top Header Shell */
+.attio-header {
+    height: 56px;
+    background-color: var(--attio-surface) !important;
+    border-bottom: 1px solid var(--attio-border) !important;
+    box-shadow: none !important;
+}
+
+.attio-brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background-color: #eff6ff;
+    border: 1px solid #dbeafe;
+    color: #0284c7;
+}
+
+.dark .attio-brand-mark {
+    background-color: rgba(30, 58, 138, 0.35);
+    border-color: rgba(37, 99, 235, 0.45);
+    color: #60a5fa;
+}
+
+.attio-brand-title {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--attio-text);
+}
+
+.attio-brand-sub {
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--attio-text-muted);
+}
+
+.attio-avatar-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    border: 1px solid #bae6fd;
+    background-color: #f0f9ff;
+    color: #0369a1;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.attio-avatar-btn:hover {
+    background-color: #e0f2fe;
+}
+
+.dark .attio-avatar-btn {
+    border-color: #075985;
+    background-color: rgba(12, 74, 110, 0.5);
+    color: #7dd3fc;
+}
+
+/* Mega Search Bar */
+.attio-mega-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 420px;
+    max-width: 440px;
+}
+
+@media (max-width: 1023px) {
+    .attio-mega-search-wrap {
+        width: 300px;
+    }
+}
+
+.attio-search-icon-left {
+    position: absolute;
+    left: 11px;
+    width: 15px;
+    height: 15px;
+    color: #a1a1aa;
+    pointer-events: none;
+}
+
+.attio-search-pill {
+    display: flex;
+    align-items: center;
+    height: 34px;
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--attio-border);
+    background-color: var(--attio-surface-subtle);
+    padding: 0 46px 0 34px;
+    font-size: 13px;
+    color: var(--attio-text);
+    transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.attio-search-pill::placeholder {
+    color: var(--attio-text-muted);
+}
+
+.attio-search-pill:hover {
+    border-color: #d4d4d8;
+    background-color: var(--attio-surface);
+}
+
+.attio-search-pill:focus {
+    outline: none;
+    border-color: #93c5fd;
+    background-color: var(--attio-surface);
+    box-shadow: 0 0 0 3px var(--attio-ring);
+}
+
+.dark .attio-search-pill:hover {
+    border-color: #3f3f46;
+}
+
+.attio-kbd-shortcut {
+    position: absolute;
+    right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 5px;
+    border: 1px solid var(--attio-border);
+    background-color: var(--attio-surface);
+    color: var(--attio-text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* Header Action Buttons & Pills */
+.attio-icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--attio-text-secondary);
+    transition: background-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+}
+
+.attio-icon-btn:hover {
+    background-color: var(--attio-surface-muted);
+    color: var(--attio-text);
+}
+
+.attio-team-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 9999px;
+    border: 1px solid var(--attio-border);
+    background-color: var(--attio-surface);
+    color: var(--attio-text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.attio-team-pill:hover {
+    background-color: var(--attio-surface-subtle);
+    border-color: #d4d4d8;
+}
+
+/* Sidebar Shell */
+.attio-sidebar {
+    top: 56px !important;
+    background-color: var(--attio-surface) !important;
+    border-color: var(--attio-border) !important;
+}
+
+.attio-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--attio-text-secondary);
+    transition: background-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+}
+
+.attio-nav-link:hover {
+    background-color: var(--attio-surface-muted);
+    color: var(--attio-text);
+}
+
+.attio-nav-link.is-active {
+    background-color: var(--attio-active-bg);
+    color: var(--attio-active-text);
+    font-weight: 500;
+}
+
+.attio-nav-link svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    stroke-width: 1.75;
+    color: var(--attio-text-muted);
+    transition: color 0.15s ease;
+}
+
+.attio-nav-link:hover svg {
+    color: var(--attio-text);
+}
+
+.attio-nav-link.is-active svg {
+    color: var(--attio-active-text);
+}
+
+.attio-nav-link svg.attio-nav-chevron {
+    width: 14px;
+    height: 14px;
+}
+
+/* Page Title & Shadcn Buttons */
+.attio-page-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--attio-text);
+}
+
+.attio-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 7px;
+    background-color: var(--attio-primary);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid transparent;
+    box-shadow: 0 1px 2px rgba(2, 132, 199, 0.18);
+    transition: background-color 0.15s ease;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.attio-btn-primary:hover {
+    background-color: var(--attio-primary-hover);
+}
+
+.attio-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 7px;
+    background-color: var(--attio-surface);
+    color: var(--attio-text);
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--attio-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.attio-btn-outline:hover {
+    background-color: var(--attio-surface-muted);
+    border-color: #d4d4d8;
+}
+
+.dark .attio-btn-outline:hover {
+    border-color: #3f3f46;
+}
+
+/* Underline Sub-Tabs */
+.attio-tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border-bottom: 1px solid var(--attio-border);
+}
+
+.attio-tab-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 2px 10px 2px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--attio-text-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+}
+
+.attio-tab-item:hover {
+    color: var(--attio-text);
+}
+
+.attio-tab-item.is-active {
+    color: var(--attio-text);
+    border-bottom-color: var(--attio-primary);
+}
+
+.attio-tab-item svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.75;
+    color: var(--attio-text-muted);
+}
+
+.attio-tab-item.is-active svg {
+    color: var(--attio-primary);
+}
+
+/* Count Badge */
+.attio-count-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 9999px;
+    background-color: var(--attio-surface-muted);
+    color: var(--attio-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* ==========================================================================
+   Attio Unified DataGrid Card (Scoped to Customers & Broadcast tables)
+   ========================================================================== */
+.attio-grid-card {
+    border: 1px solid var(--attio-border);
+    border-radius: 12px;
+    background-color: var(--attio-surface);
+    overflow: hidden;
+    box-shadow: 0 1px 2px rgba(9, 9, 11, 0.03);
+}
+
+/* Merge DataGrid toolbar cleanly into the single outer card */
+.attio-grid-card .rounded-t-lg.border.border-b-0 {
+    border: 0 !important;
+    border-radius: 0 !important;
+    border-bottom: 1px solid var(--attio-border) !important;
+    background-color: transparent !important;
+}
+
+.attio-grid-card .rounded-t-lg.border.border-b-0 > div:first-child {
+    padding: 12px 16px !important;
+}
+
+/* Hide top toolbar pagination; rendered in unified card footer instead */
+.attio-grid-card .toolbarRight {
+    display: none !important;
+}
+
+/* Restyle DataGrid search input */
+.attio-grid-card .toolbarLeft {
+    width: 100%;
+    gap: 10px !important;
+}
+
+.attio-grid-card .toolbarLeft input[name="search"] {
+    height: 34px;
+    width: 240px;
+    border-radius: 7px !important;
+    border: 1px solid var(--attio-border) !important;
+    background-color: var(--attio-surface) !important;
+    font-size: 13px !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    color: var(--attio-text) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.attio-grid-card .toolbarLeft input[name="search"]:focus {
+    outline: none !important;
+    border-color: #93c5fd !important;
+    box-shadow: 0 0 0 3px var(--attio-ring);
+}
+
+.attio-grid-card .toolbarLeft .icon-search {
+    top: 7px !important;
+    font-size: 17px !important;
+    color: var(--attio-text-muted);
+}
+
+/* Restyle DataGrid Filter drawer trigger pill into crisp Shadcn ghost button + Lucide icon */
+.attio-grid-card .toolbarLeft .bg-sky-100 {
+    background-color: transparent !important;
+    color: var(--attio-text-secondary) !important;
+    border: 1px solid transparent !important;
+    border-radius: 7px !important;
+    padding: 6px 10px !important;
+    font-size: 13px !important;
+    font-weight: 500 !important;
+}
+
+.attio-grid-card .toolbarLeft .bg-sky-100::before {
+    content: '';
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='21' x2='14' y1='4' y2='4'/%3E%3Cline x1='10' x2='3' y1='4' y2='4'/%3E%3Cline x1='21' x2='12' y1='12' y2='12'/%3E%3Cline x1='8' x2='3' y1='12' y2='12'/%3E%3Cline x1='21' x2='16' y1='20' y2='20'/%3E%3Cline x1='12' x2='3' y1='20' y2='20'/%3E%3Cline x1='14' x2='14' y1='2' y2='6'/%3E%3Cline x1='8' x2='8' y1='10' y2='14'/%3E%3Cline x1='16' x2='16' y1='18' y2='22'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='21' x2='14' y1='4' y2='4'/%3E%3Cline x1='10' x2='3' y1='4' y2='4'/%3E%3Cline x1='21' x2='12' y1='12' y2='12'/%3E%3Cline x1='8' x2='3' y1='12' y2='12'/%3E%3Cline x1='21' x2='16' y1='20' y2='20'/%3E%3Cline x1='12' x2='3' y1='20' y2='20'/%3E%3Cline x1='14' x2='14' y1='2' y2='6'/%3E%3Cline x1='8' x2='8' y1='10' y2='14'/%3E%3Cline x1='16' x2='16' y1='18' y2='22'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+.attio-grid-card .toolbarLeft .bg-sky-100:hover {
+    background-color: var(--attio-surface-muted) !important;
+    color: var(--attio-text) !important;
+}
+
+/* Remove inner table box border since .attio-grid-card owns the border */
+.attio-grid-card .table-responsive.box-shadow {
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+}
+
+/* Table Header & Rows inside Attio Card */
+.attio-table-head {
+    background-color: var(--attio-surface-subtle);
+    border-bottom: 1px solid var(--attio-border);
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--attio-text-muted);
+}
+
+.attio-table-row {
+    border-bottom: 1px solid var(--attio-border-subtle);
+    padding: 10px 16px;
+    font-size: 13px;
+    color: var(--attio-text);
+    transition: background-color 0.12s ease;
+}
+
+.attio-table-row:hover {
+    background-color: var(--attio-surface-subtle);
+}
+
+.attio-row-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: #a1a1aa;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.attio-row-action-btn:hover {
+    background-color: var(--attio-surface-muted);
+    color: var(--attio-text);
+}
+
+.attio-row-action-btn.is-danger:hover {
+    background-color: #fef2f2;
+    color: #dc2626;
+}
+
+.dark .attio-row-action-btn.is-danger:hover {
+    background-color: rgba(127, 29, 29, 0.35);
+    color: #f87171;
+}
+
+/* Attio Checkbox */
+.attio-checkbox-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1.5px solid #d4d4d8;
+    background-color: var(--attio-surface);
+    color: #ffffff;
+    cursor: pointer;
+    transition: all 0.12s ease;
+}
+
+.dark .attio-checkbox-box {
+    border-color: #3f3f46;
+}
+
+.attio-checkbox-box:hover {
+    border-color: #a1a1aa;
+}
+
+.attio-checkbox-box.is-checked {
+    border-color: var(--attio-primary);
+    background-color: var(--attio-primary);
+}
+
+/* Customer Monogram & Location Pill */
+.attio-avatar-mono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 9999px;
+    background-color: var(--attio-surface-muted);
+    border: 1px solid var(--attio-border);
+    color: var(--attio-text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+}
+
+.attio-location-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background-color: var(--attio-surface-muted);
+    border: 1px solid var(--attio-border-subtle);
+    color: var(--attio-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Footer inside unified card */
+.attio-grid-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--attio-border);
+    background-color: var(--attio-surface);
+    font-size: 12.5px;
+    color: var(--attio-text-secondary);
+}
+
+.attio-pager-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    color: var(--attio-text-secondary);
+    transition: background-color 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+}
+
+.attio-pager-btn:hover:not(:disabled) {
+    background-color: var(--attio-surface-muted);
+    color: var(--attio-text);
+}
+
+.attio-pager-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* Attio Inputs, Selects, Toolbars & Status Pills */
+.attio-card-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--attio-border);
+    background-color: var(--attio-surface);
+}
+
+.attio-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 280px;
+    max-width: 100%;
+}
+
+.attio-input-icon {
+    position: absolute;
+    left: 10px;
+    width: 14px;
+    height: 14px;
+    color: var(--attio-text-muted);
+    pointer-events: none;
+}
+
+.attio-input {
+    height: 34px;
+    width: 100%;
+    border-radius: 7px;
+    border: 1px solid var(--attio-border);
+    background-color: var(--attio-surface);
+    padding: 0 10px;
+    font-size: 13px;
+    color: var(--attio-text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.attio-input.has-icon {
+    padding-left: 32px;
+}
+
+.attio-input.flatpickr-input {
+    padding-right: 32px;
+}
+
+[dir="rtl"] .attio-input.flatpickr-input {
+    padding-right: 10px;
+    padding-left: 32px;
+}
+
+.attio-input::placeholder {
+    color: var(--attio-text-muted);
+}
+
+.attio-input:focus {
+    outline: none;
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 3px var(--attio-ring);
+}
+
+.attio-select {
+    height: 34px;
+    min-width: 136px;
+    border-radius: 7px;
+    border: 1px solid var(--attio-border);
+    background-color: var(--attio-surface);
+    padding: 0 28px 0 11px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--attio-text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.attio-select:focus {
+    outline: none;
+    border-color: #93c5fd;
+    box-shadow: 0 0 0 3px var(--attio-ring);
+}
+
+.attio-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.attio-status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.attio-status-pill.is-approved {
+    background-color: #ecfdf5;
+    color: #15803d;
+}
+
+.attio-status-pill.is-approved .attio-status-dot {
+    background-color: #16a34a;
+}
+
+.attio-status-pill.is-rejected {
+    background-color: #fef2f2;
+    color: #b91c1c;
+}
+
+.attio-status-pill.is-rejected .attio-status-dot {
+    background-color: #dc2626;
+}
+
+.attio-status-pill.is-pending {
+    background-color: #fffbeb;
+    color: #b45309;
+}
+
+.attio-status-pill.is-pending .attio-status-dot {
+    background-color: #d97706;
+}
+
+.dark .attio-status-pill.is-approved {
+    background-color: rgba(6, 78, 59, 0.45);
+    color: #6ee7b7;
+}
+
+.dark .attio-status-pill.is-rejected {
+    background-color: rgba(127, 29, 29, 0.45);
+    color: #fca5a5;
+}
+
+.dark .attio-status-pill.is-pending {
+    background-color: rgba(120, 53, 15, 0.45);
+    color: #fcd34d;
+}
+
+/* ==========================================================================
+   Shadcn / Attio Modals, Slide-Over Drawers & Filter Controls
+   ========================================================================== */
+.attio-btn-primary:disabled,
+.attio-btn-outline:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.attio-modal-overlay,
+.attio-drawer-overlay {
+    background-color: rgba(15, 23, 42, 0.42) !important;
+    backdrop-filter: blur(2px);
+}
+
+.attio-modal-card {
+    border-radius: 12px !important;
+    border: 1px solid var(--attio-border) !important;
+    background-color: var(--attio-surface) !important;
+    box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
+
+.attio-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--attio-border);
+}
+
+.attio-modal-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--attio-text);
+}
+
+.attio-modal-body {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--attio-border);
+}
+
+.attio-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 20px;
+    background-color: var(--attio-surface-subtle);
+}
+
+/* Normalize standard Krayin form inputs inside Shadcn modals & drawers */
+.attio-modal-card label,
+.attio-drawer-panel label,
+.attio-form-card label {
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    color: var(--attio-text) !important;
+    margin-bottom: 5px;
+}
+
+.attio-modal-card input[type="text"],
+.attio-modal-card input[type="email"],
+.attio-modal-card input[type="url"],
+.attio-modal-card input[type="number"],
+.attio-modal-card input[type="datetime-local"],
+.attio-modal-card input[type="date"],
+.attio-modal-card select,
+.attio-modal-card textarea,
+.attio-drawer-panel input[type="text"],
+.attio-drawer-panel input[type="date"],
+.attio-drawer-panel select,
+.attio-form-card input[type="text"],
+.attio-form-card input[type="email"],
+.attio-form-card input[type="password"],
+.attio-form-card input[type="number"],
+.attio-form-card select,
+.attio-form-card textarea {
+    border-radius: 7px !important;
+    border: 1px solid var(--attio-border) !important;
+    background-color: var(--attio-surface) !important;
+    font-size: 13px !important;
+    color: var(--attio-text) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.attio-modal-card input[type="text"],
+.attio-modal-card input[type="email"],
+.attio-modal-card input[type="url"],
+.attio-modal-card input[type="number"],
+.attio-modal-card input[type="datetime-local"],
+.attio-modal-card input[type="date"],
+.attio-modal-card select,
+.attio-drawer-panel input[type="text"],
+.attio-drawer-panel input[type="date"],
+.attio-form-card input[type="text"],
+.attio-form-card input[type="email"],
+.attio-form-card input[type="password"],
+.attio-form-card input[type="number"],
+.attio-form-card select {
+    height: 36px !important;
+    line-height: 1.25 !important;
+    box-sizing: border-box !important;
+    padding: 0 11px !important;
+}
+
+.attio-modal-card select,
+.attio-drawer-panel select,
+.attio-form-card select {
+    height: 36px !important;
+    padding: 0 32px 0 11px !important;
+    text-overflow: ellipsis;
+}
+
+.attio-modal-card textarea,
+.attio-form-card textarea {
+    padding: 8px 11px !important;
+}
+
+.attio-modal-card input:focus,
+.attio-modal-card select:focus,
+.attio-modal-card textarea:focus,
+.attio-drawer-panel input:focus,
+.attio-drawer-panel select:focus,
+.attio-form-card input:focus,
+.attio-form-card select:focus,
+.attio-form-card textarea:focus {
+    outline: none !important;
+    border-color: #93c5fd !important;
+    box-shadow: 0 0 0 3px var(--attio-ring) !important;
+}
+
+/* Slide-over Drawer Panel */
+.attio-drawer-panel {
+    border-radius: 12px !important;
+    border: 1px solid var(--attio-border) !important;
+    background-color: var(--attio-surface) !important;
+    box-shadow: -12px 0 36px -8px rgba(15, 23, 42, 0.18) !important;
+}
+
+.attio-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--attio-border);
+}
+
+.attio-drawer-footer {
+    border-top: 1px solid var(--attio-border);
+    background-color: var(--attio-surface-subtle);
+    padding: 12px 18px !important;
+}
+
+.attio-filter-empty-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 7px;
+    border: 1px solid var(--attio-border);
+    background-color: var(--attio-surface-subtle);
+    color: var(--attio-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.attio-filter-empty-btn:hover {
+    background-color: var(--attio-surface-muted);
+    color: var(--attio-text);
+    border-color: #d4d4d8;
+}
+
+.attio-filter-preset-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--attio-border);
+    background-color: var(--attio-surface);
+    color: var(--attio-text-secondary);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.attio-filter-preset-btn:hover {
+    background-color: var(--attio-surface-muted);
+    color: var(--attio-text);
+    border-color: #d4d4d8;
+}
+
+.attio-filter-select-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 7px;
+    border: 1px solid var(--attio-border);
+    background-color: var(--attio-surface);
+    font-size: 13px;
+    color: var(--attio-text-secondary);
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+}
+
+.attio-filter-select-btn:hover {
+    border-color: #d4d4d8;
+}
+
+

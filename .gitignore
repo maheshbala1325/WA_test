@@ -16,7 +16,7 @@ Homestead.yaml
 npm-debug.log
 package-lock.json
 /playwright-report
-/public/css
+!/public/css/attio-shadcn.css
 /public/js/*
 !/public/js/jssip.min.js
 /public/hot
