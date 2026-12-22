@@ -318,21 +318,29 @@ class CrmNotificationService
     public static function notifyWhatsAppReceived(WhatsAppMessage $message): void
     {
         try {
-            $lead = $message->lead;
-            $userIds = self::getTargetUserIds($lead);
+            $userIds = self::getTargetUserIds(null);
 
-            $senderName = $message->person?->name ?: ($lead?->person?->name ?: ($lead?->title ?: $message->from_number));
+            $digits = preg_replace('/\D+/', '', (string) $message->from_number);
+            $phone10 = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
+
+            $customerName = null;
+            if ($phone10 !== '' && \Illuminate\Support\Facades\Schema::hasTable('customers')) {
+                $customerName = \Illuminate\Support\Facades\DB::table('customers')
+                    ->whereRaw("RIGHT(REPLACE(REPLACE(REPLACE(mobile_number, '+', ''), ' ', ''), '-', ''), 10) = ?", [$phone10])
+                    ->value('name');
+            }
+
+            $profileName = is_array($message->raw_payload)
+                ? trim((string) (data_get($message->raw_payload, '_profile_name') ?? data_get($message->raw_payload, 'contacts.0.profile.name') ?? ''))
+                : '';
+
+            $senderName = $customerName ?: ($profileName !== '' ? $profileName : $message->from_number);
             $title = 'WhatsApp: '.$senderName;
             $bodySnippet = $message->body
                 ? (strlen($message->body) > 65 ? substr($message->body, 0, 62).'...' : $message->body)
                 : 'New WhatsApp message received';
 
-            $relatedType = $lead ? 'lead' : 'whatsapp_message';
-            $relatedId = $lead ? $lead->id : $message->id;
-
-            $redirectUrl = $lead
-                ? route('admin.leads.view', $lead->id, false)
-                : route('admin.whatsapp.index', [], false);
+            $redirectUrl = route('admin.whatsapp.index', ['phone' => $message->from_number], false);
 
             foreach ($userIds as $userId) {
                 self::pushNotification(
@@ -341,8 +349,8 @@ class CrmNotificationService
                     $title,
                     $bodySnippet,
                     'WhatsApp',
-                    $relatedType,
-                    $relatedId,
+                    'whatsapp_message',
+                    $message->id,
                     $redirectUrl
                 );
             }

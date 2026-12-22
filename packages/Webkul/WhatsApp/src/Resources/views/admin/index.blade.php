@@ -1065,9 +1065,7 @@
 
                         fetchMessages(conv) {
                             this.isLoadingMessages = true;
-                            const url = conv.lead_id
-                                ? "{{ route('admin.whatsapp.thread', ':id') }}".replace(':id', conv.lead_id)
-                                : "{{ route('admin.whatsapp.messages') }}?phone=" + encodeURIComponent(conv.phone_number);
+                            const url = "{{ route('admin.whatsapp.messages') }}?phone=" + encodeURIComponent(conv.phone_number);
 
                             this.$axios.get(url)
                                 .then(response => {
@@ -1083,9 +1081,7 @@
                         refreshActiveThread() {
                             if (!this.activeConversation) return;
 
-                            const url = this.activeConversation.lead_id
-                                ? "{{ route('admin.whatsapp.thread', ':id') }}".replace(':id', this.activeConversation.lead_id)
-                                : "{{ route('admin.whatsapp.messages') }}?phone=" + encodeURIComponent(this.activeConversation.phone_number);
+                            const url = "{{ route('admin.whatsapp.messages') }}?phone=" + encodeURIComponent(this.activeConversation.phone_number);
 
                             this.$axios.get(url).then(response => {
                                 const newMsgs = response.data.data || [];
@@ -1254,9 +1250,6 @@
 
                             this.isSending = true;
                             const formData = new FormData();
-                            if (this.activeConversation.lead_id) {
-                                formData.append('lead_id', this.activeConversation.lead_id);
-                            }
                             formData.append('to', this.activeConversation.phone_number);
                             formData.append('body', this.newMessage.trim());
 
@@ -1442,7 +1435,6 @@
 
                             this.isSending = true;
                             const payload = {
-                                lead_id: this.activeConversation.lead_id,
                                 to: this.activeConversation.phone_number,
                                 type: 'template',
                                 template_name: templateName,

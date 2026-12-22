@@ -5,16 +5,13 @@ namespace Webkul\WhatsApp\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
-use Webkul\Activity\Repositories\ActivityRepository;
-use Webkul\Activity\Repositories\FileRepository;
-use Webkul\Admin\Models\CrmNotification;
-use Webkul\Contact\Models\Person;
-use Webkul\Lead\Models\Lead;
-use Webkul\Lead\Models\Stage;
 use Webkul\WhatsApp\Models\WhatsAppMessage;
 use Webkul\WhatsApp\Services\WhatsAppMediaService;
 use Webkul\WhatsApp\Services\WhatsAppService;
@@ -32,6 +29,7 @@ class ChatController extends Controller
     {
         if (request()->ajax()) {
             $messages = WhatsAppMessage::orderBy('created_at', 'desc')->get();
+            $customerMaps = $this->buildCustomerLookupMaps();
 
             // Group all messages strictly by 10-digit phone number
             $grouped = $messages->groupBy(function ($msg) {
@@ -41,33 +39,19 @@ class ChatController extends Controller
                 return strlen($clean) >= 10 ? substr($clean, -10) : ($clean ?: 'unknown');
             });
 
-            $conversations = $grouped->map(function ($msgs, $phone10) {
+            $conversations = $grouped->map(function ($msgs, $phone10) use ($customerMaps) {
                 $lastMsg = $msgs->first();
-                $firstWithLead = $msgs->firstWhere('lead_id', '!=', null);
-                $firstWithPerson = $msgs->firstWhere('person_id', '!=', null);
-
-                $leadId = $firstWithLead?->lead_id;
-                $personId = $firstWithPerson?->person_id;
-
-                $person = $personId ? Person::find($personId) : null;
-                if (! $person && ! empty($phone10) && $phone10 !== 'unknown') {
-                    $person = Person::where('contact_numbers', 'like', "%{$phone10}%")->first();
-                }
-
-                $lead = $leadId ? Lead::find($leadId) : null;
-                if (! $lead && $person) {
-                    $lead = Lead::where('person_id', $person->id)->latest()->first();
-                }
-
                 $rawPhone = $lastMsg->direction === 'inbound' ? $lastMsg->from_number : $lastMsg->to_number;
-                $displayName = $person?->name ?? $lead?->title ?? $rawPhone;
+                $displayName = $this->resolveConversationDisplayName(
+                    $msgs,
+                    (string) $rawPhone,
+                    (string) $phone10,
+                    $customerMaps
+                );
 
                 return [
                     'phone_number' => $rawPhone,
                     'phone_10' => $phone10,
-                    'lead_id' => $lead?->id ?? $leadId,
-                    'lead_title' => $lead?->title,
-                    'person_id' => $person?->id ?? $personId,
                     'contact_name' => $displayName,
                     'last_message' => $lastMsg?->body ?: ($lastMsg?->type ? '['.ucfirst($lastMsg->type).']' : ''),
                     'last_time' => $lastMsg?->created_at ? $lastMsg->created_at->diffForHumans() : '',
@@ -92,63 +76,37 @@ class ChatController extends Controller
     }
 
     /**
-     * Get message thread for a specific conversation (by phone number or lead_id).
+     * Get message thread for a specific conversation strictly by phone number.
      */
     public function thread(Request $request, ?int $leadId = null): JsonResponse
     {
-        $leadId = $leadId ?: $request->query('lead_id');
         $phone = $request->query('phone');
         $cleanPhone = $phone ? preg_replace('/\D/', '', (string) $phone) : '';
         $phone10 = strlen($cleanPhone) >= 10 ? substr($cleanPhone, -10) : $cleanPhone;
 
+        if ($phone10 === '' && $leadId) {
+            $sample = WhatsAppMessage::where('lead_id', $leadId)->latest('id')->first();
+            if ($sample) {
+                $raw = $sample->direction === 'inbound' ? $sample->from_number : $sample->to_number;
+                $clean = preg_replace('/\D/', '', (string) $raw);
+                $phone10 = strlen($clean) >= 10 ? substr($clean, -10) : $clean;
+            }
+        }
+
         $query = WhatsAppMessage::query();
 
-        if ($leadId) {
-            $lead = Lead::find($leadId);
-            $personPhone10 = null;
-            if ($lead && $lead->person && ! empty($lead->person->contact_numbers)) {
-                $rawP = $lead->person->contact_numbers[0]['value'] ?? null;
-                $cleanP = $rawP ? preg_replace('/\D/', '', (string) $rawP) : '';
-                $personPhone10 = strlen($cleanP) >= 10 ? substr($cleanP, -10) : null;
-            }
-
-            $wonStageIds = Stage::where('code', 'won')->pluck('id')->toArray();
-            $lostStageIds = Stage::where('code', 'lost')->pluck('id')->toArray();
-            $closedStageIds = array_map('intval', array_merge($wonStageIds, $lostStageIds));
-            $isClosed = $lead && (in_array((int) $lead->lead_pipeline_stage_id, $closedStageIds, true) || ! empty($lead->closed_at));
-
-            if ($isClosed) {
-                // Closed leads strictly isolate their own messages, never showing messages from newer leads
-                $query->where('lead_id', $leadId);
-            } else {
-                $query->where(function ($q) use ($leadId, $personPhone10) {
-                    $q->where('lead_id', $leadId);
-                    if ($personPhone10) {
-                        $q->orWhere('from_number', 'like', "%{$personPhone10}%")
-                            ->orWhere('to_number', 'like', "%{$personPhone10}%");
-                    }
-                });
-            }
-        } elseif (! empty($phone10)) {
+        if ($phone10 !== '') {
             $query->where(function ($q) use ($phone10) {
                 $q->where('from_number', 'like', "%{$phone10}%")
                     ->orWhere('to_number', 'like', "%{$phone10}%");
             });
+        } else {
+            $query->whereRaw('1 = 0');
         }
 
-        $inboundQuery = clone $query;
-        $inboundIds = $inboundQuery->where('direction', 'inbound')->where('status', 'received')->pluck('id');
+        $inboundIds = (clone $query)->where('direction', 'inbound')->where('status', 'received')->pluck('id');
         if ($inboundIds->isNotEmpty()) {
             WhatsAppMessage::whereIn('id', $inboundIds)->update(['status' => 'read']);
-
-            $userId = auth()->guard('user')->id();
-            if ($userId && $leadId) {
-                CrmNotification::where('user_id', $userId)
-                    ->where('related_id', $leadId)
-                    ->where('type', 'whatsapp_received')
-                    ->where('is_read', false)
-                    ->update(['is_read' => true, 'read_at' => now()]);
-            }
         }
 
         $mediaService = app(WhatsAppMediaService::class);
@@ -280,7 +238,6 @@ class ChatController extends Controller
     public function send(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'lead_id' => 'nullable|integer',
             'to' => 'required|string',
             'country_code' => 'nullable|string|max:6',
             'body' => 'nullable|string',
@@ -313,103 +270,8 @@ class ChatController extends Controller
             ], 422);
         }
 
-        $isIndian = str_starts_with($cleanTo, '91') && strlen($cleanTo) === 12;
-        $phone10 = $isIndian ? substr($cleanTo, -10) : (strlen($cleanTo) >= 10 ? substr($cleanTo, -10) : $cleanTo);
-        $contactNumberToSave = $isIndian ? $phone10 : '+'.$cleanTo;
-
         $mediaUrl = null;
         $body = $data['body'] ?? '';
-
-        $leadId = $data['lead_id'] ?? null;
-        $personId = null;
-        $updatedContactNumber = null;
-
-        if ($leadId) {
-            $lead = Lead::find($leadId);
-
-            if ($lead && $lead->person_id) {
-                // Prevent duplicate collision: check if phone number already belongs to another Contact / Person
-                $searchPattern = $isIndian ? $phone10 : $cleanTo;
-                $conflictingPerson = Person::where('id', '!=', $lead->person_id)
-                    ->where('contact_numbers', 'like', "%{$searchPattern}%")
-                    ->first();
-
-                if ($conflictingPerson) {
-                    $code = $conflictingPerson->contact_code ? " ({$conflictingPerson->contact_code})" : " (ID #{$conflictingPerson->id})";
-
-                    return response()->json([
-                        'ok' => false,
-                        'message' => "This phone number (+{$normalizedTo}) is already associated with contact '{$conflictingPerson->name}'{$code}. Cannot assign it to this lead.",
-                    ], 422);
-                }
-
-                $personId = $lead->person_id;
-
-                // Auto-save phone number to the contact person if not already present
-                $person = $lead->person;
-                if ($person) {
-                    $numbers = $person->contact_numbers ?? [];
-                    if (! is_array($numbers)) {
-                        $numbers = [];
-                    }
-
-                    $hasPhone = false;
-                    $modified = false;
-                    foreach ($numbers as $idx => $item) {
-                        $val = is_array($item) ? ($item['value'] ?? '') : (string) $item;
-                        $valClean = ltrim(preg_replace('/\D/', '', $val), '0');
-
-                        $matchesCurrent = false;
-                        if ($isIndian) {
-                            $itemP10 = null;
-                            if (preg_match('/^(?:91)*([6-9]\d{9})$/', $valClean, $m)) {
-                                $itemP10 = $m[1];
-                            } else {
-                                $itemP10 = strlen($valClean) >= 10 ? substr($valClean, -10) : $valClean;
-                            }
-                            $matchesCurrent = ($itemP10 === $phone10);
-                        } else {
-                            $matchesCurrent = ($valClean === $cleanTo || str_ends_with($valClean, $cleanTo) || str_ends_with($cleanTo, $valClean));
-                        }
-
-                        if ($matchesCurrent) {
-                            $hasPhone = true;
-                            // Clean up existing contact number if needed
-                            if ($val !== $contactNumberToSave) {
-                                if (is_array($item)) {
-                                    $numbers[$idx]['value'] = $contactNumberToSave;
-                                } else {
-                                    $numbers[$idx] = ['value' => $contactNumberToSave, 'label' => 'whatsapp'];
-                                }
-                                $modified = true;
-                                $updatedContactNumber = $contactNumberToSave;
-                            }
-                            break;
-                        }
-                    }
-
-                    if (! $hasPhone) {
-                        $numbers[] = [
-                            'value' => $contactNumberToSave,
-                            'label' => 'whatsapp',
-                        ];
-                        $modified = true;
-                        $updatedContactNumber = $contactNumberToSave;
-                    }
-
-                    if ($modified) {
-                        $person->contact_numbers = $numbers;
-                        $person->save();
-                    }
-                }
-            }
-        } elseif (! empty($phone10)) {
-            $searchPattern = $isIndian ? $phone10 : $cleanTo;
-            $person = Person::where('contact_numbers', 'like', "%{$searchPattern}%")->first();
-            if ($person) {
-                $personId = $person->id;
-            }
-        }
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
@@ -552,8 +414,8 @@ class ChatController extends Controller
         }
 
         $message = WhatsAppMessage::create([
-            'lead_id' => $leadId,
-            'person_id' => $personId,
+            'lead_id' => null,
+            'person_id' => null,
             'wa_message_id' => data_get($result, 'body.messages.0.id'),
             'direction' => 'outbound',
             'from_number' => config('whatsapp.phone_number_id', 'system'),
@@ -565,42 +427,6 @@ class ChatController extends Controller
             'raw_payload' => data_get($result, 'body'),
             'sent_at' => now(),
         ]);
-
-        if ($leadId && $result['ok']) {
-            $snippet = mb_strimwidth($body ?: ($type.' attachment'), 0, 60, '...');
-            $activity = app(ActivityRepository::class)->create([
-                'title' => "💬 WhatsApp Message: {$snippet}",
-                'type' => 'whatsapp',
-                'comment' => "<strong>WhatsApp sent to +{$normalizedTo}:</strong><br>".nl2br(e($body ?: "[{$type}]")),
-                'additional' => json_encode(['wa_message_id' => $message->wa_message_id, 'to' => $normalizedTo, 'direction' => 'outbound']),
-                'schedule_from' => now(),
-                'schedule_to' => now(),
-                'is_done' => 1,
-                'user_id' => auth()->id() ?: 1,
-            ]);
-
-            if (method_exists($activity, 'leads')) {
-                $activity->leads()->syncWithoutDetaching([$leadId]);
-            }
-
-            if ($personId && method_exists($activity, 'persons')) {
-                $activity->persons()->syncWithoutDetaching([$personId]);
-            }
-
-            if ($mediaUrl && ! empty($activity->id)) {
-                try {
-                    $origName = $file ? $file->getClientOriginalName() : 'attachment';
-                    $storePath = app(WhatsAppMediaService::class)->getRelativePath($mediaUrl) ?: $mediaUrl;
-                    app(FileRepository::class)->create([
-                        'name' => $origName,
-                        'path' => $storePath,
-                        'activity_id' => $activity->id,
-                    ]);
-                } catch (\Throwable $e) {
-                    Log::warning('Failed linking outbound WhatsApp media to activity files', ['error' => $e->getMessage()]);
-                }
-            }
-        }
 
         $messageData = $message->toArray();
         $resolvedUrl = app(WhatsAppMediaService::class)->resolveMediaUrl($message->media_url);
@@ -617,7 +443,6 @@ class ChatController extends Controller
                     ?: data_get($result, 'body.error.message')
                     ?: ($result['error'] ?? 'Failed to send WhatsApp message.'))
                 : null,
-            'updated_contact_number' => $updatedContactNumber,
         ], $result['ok'] ? 200 : 422);
     }
 
@@ -658,34 +483,8 @@ class ChatController extends Controller
         $like = '%'.addcslashes($query, '%_\\').'%';
 
         // Match customer names/numbers first so searching by name finds their chat even if Person is not linked.
-        $customerByPeer = [];
-        $matchedCustomerPeers = [];
-        if (\Illuminate\Support\Facades\Schema::hasTable('customers')) {
-            $customers = \Illuminate\Support\Facades\DB::table('customers')
-                ->select(['name', 'mobile_number'])
-                ->whereNotNull('mobile_number')
-                ->get();
-
-            $lowerQuery = mb_strtolower($query);
-            foreach ($customers as $c) {
-                $digits = preg_replace('/\D+/', '', (string) $c->mobile_number);
-                if ($digits === '') {
-                    continue;
-                }
-                $peer10 = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
-                if (! isset($customerByPeer[$peer10])) {
-                    $customerByPeer[$peer10] = (string) $c->name;
-                }
-                if (
-                    str_contains(mb_strtolower((string) $c->name), $lowerQuery)
-                    || str_contains((string) $c->mobile_number, $query)
-                ) {
-                    $matchedCustomerPeers[] = $peer10;
-                }
-            }
-        }
-
-        $matchedCustomerPeers = array_values(array_unique($matchedCustomerPeers));
+        $customerMaps = $this->buildCustomerLookupMaps($query);
+        $matchedCustomerPeers = $customerMaps['matchedPeers'];
 
         $msgQuery = WhatsAppMessage::query()
             ->where(function ($q) use ($like, $matchedCustomerPeers) {
@@ -710,19 +509,20 @@ class ChatController extends Controller
             return strlen($clean) >= 10 ? substr($clean, -10) : ($clean ?: 'unknown');
         });
 
-        $items = $grouped->take(10)->map(function ($msgs, $phone10) use ($customerByPeer) {
+        $items = $grouped->take(10)->map(function ($msgs, $phone10) use ($customerMaps) {
             $lastMsg = $msgs->first();
             $rawPhone = $lastMsg->direction === 'inbound' ? $lastMsg->from_number : $lastMsg->to_number;
-            $displayName = $customerByPeer[$phone10] ?? null;
-
-            if (! $displayName && ! empty($lastMsg->person_id)) {
-                $displayName = Person::where('id', $lastMsg->person_id)->value('name');
-            }
+            $displayName = $this->resolveConversationDisplayName(
+                $msgs,
+                (string) $rawPhone,
+                (string) $phone10,
+                $customerMaps
+            );
 
             return [
                 'phone_10'     => $phone10,
                 'phone_number' => (string) $rawPhone,
-                'contact_name' => $displayName ?: (string) $rawPhone,
+                'contact_name' => $displayName,
                 'last_message' => $lastMsg->body ?: ($lastMsg->type ? '['.ucfirst($lastMsg->type).']' : ''),
                 'last_time'    => $lastMsg->created_at ? $lastMsg->created_at->diffForHumans() : '',
                 'direction'    => $lastMsg->direction,
@@ -730,5 +530,118 @@ class ChatController extends Controller
         })->values();
 
         return response()->json(['data' => $items]);
+    }
+
+    /**
+     * Build lookup maps of saved customer names keyed by normalized full digits and last 10 digits.
+     *
+     * @return array{byFull: array<string, string>, byPeer10: array<string, string>, matchedPeers: list<string>}
+     */
+    protected function buildCustomerLookupMaps(string $searchQuery = ''): array
+    {
+        $byFull = [];
+        $byPeer10 = [];
+        $matchedPeers = [];
+
+        if (! Schema::hasTable('customers')) {
+            return compact('byFull', 'byPeer10', 'matchedPeers');
+        }
+
+        $customers = DB::table('customers')
+            ->select(['name', 'mobile_number'])
+            ->whereNotNull('mobile_number')
+            ->get();
+
+        $lowerQuery = mb_strtolower($searchQuery);
+
+        foreach ($customers as $customer) {
+            $name = trim((string) ($customer->name ?? ''));
+            $digits = preg_replace('/\D+/', '', (string) $customer->mobile_number);
+
+            if ($digits === '' || $name === '') {
+                continue;
+            }
+
+            $peer10 = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
+
+            if (! isset($byFull[$digits])) {
+                $byFull[$digits] = $name;
+            }
+
+            if (! isset($byPeer10[$peer10])) {
+                $byPeer10[$peer10] = $name;
+            }
+
+            if (
+                $searchQuery !== ''
+                && (str_contains(mb_strtolower($name), $lowerQuery) || str_contains((string) $customer->mobile_number, $searchQuery))
+            ) {
+                $matchedPeers[] = $peer10;
+            }
+        }
+
+        $matchedPeers = array_values(array_unique($matchedPeers));
+
+        return compact('byFull', 'byPeer10', 'matchedPeers');
+    }
+
+    /**
+     * Resolve display name for a WhatsApp conversation:
+     * 1. Saved Customer name (customers table)
+     * 2. WhatsApp profile name (inbound webhook profile)
+     * 3. Raw phone number
+     *
+     * @param  array{byFull: array<string, string>, byPeer10: array<string, string>}  $customerMaps
+     */
+    protected function resolveConversationDisplayName(
+        Collection $msgs,
+        string $rawPhone,
+        string $phone10,
+        array $customerMaps
+    ): string {
+        $cleanRaw = preg_replace('/\D+/', '', $rawPhone);
+
+        if ($cleanRaw !== '' && isset($customerMaps['byFull'][$cleanRaw])) {
+            return $customerMaps['byFull'][$cleanRaw];
+        }
+
+        if ($phone10 !== '' && $phone10 !== 'unknown' && isset($customerMaps['byPeer10'][$phone10])) {
+            return $customerMaps['byPeer10'][$phone10];
+        }
+
+        foreach ($msgs as $msg) {
+            if ($msg->direction !== 'inbound' || ! is_array($msg->raw_payload)) {
+                continue;
+            }
+
+            $waProfileName = trim((string) (
+                data_get($msg->raw_payload, '_profile_name')
+                ?? data_get($msg->raw_payload, 'contacts.0.profile.name')
+                ?? ''
+            ));
+
+            if ($waProfileName !== '' && ! $this->isPhoneLikeLabel($waProfileName, $phone10)) {
+                return $waProfileName;
+            }
+        }
+
+        return $rawPhone;
+    }
+
+    /**
+     * Check whether a candidate display label is just the phone digits.
+     */
+    protected function isPhoneLikeLabel(string $label, string $phone10): bool
+    {
+        $digitsOnly = preg_replace('/\D+/', '', $label);
+        if ($digitsOnly === '') {
+            return false;
+        }
+
+        if (strlen($digitsOnly) === strlen(preg_replace('/\s+/', '', $label))) {
+            return true;
+        }
+
+        return $phone10 !== '' && $digitsOnly === $phone10;
     }
 }

@@ -9,7 +9,7 @@ return [
     ], [
         'key' => 'whatsapp.chat',
         'name' => 'whatsapp::app.acl.chat',
-        'route' => ['admin.whatsapp.thread', 'admin.whatsapp.messages', 'admin.whatsapp.media', 'admin.leads.view'],
+        'route' => ['admin.whatsapp.thread', 'admin.whatsapp.messages', 'admin.whatsapp.media'],
         'sort' => 1,
     ], [
         'key' => 'whatsapp.send',
