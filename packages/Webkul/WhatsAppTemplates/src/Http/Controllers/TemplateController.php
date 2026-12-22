@@ -122,7 +122,7 @@ class TemplateController extends Controller
         try {
             $continuation = $this->aiWriter->suggestContinuation([
                 ...$validated,
-                'business_name' => $this->tenancy->tenant()?->name ?: config('app.name', 'Our Car Showroom'),
+                'business_name' => $this->tenancy->tenant()?->name ?: config('app.name', 'Our Team'),
             ]);
             if ($continuation !== '') {
                 Cache::put($cacheKey, $continuation, 45);

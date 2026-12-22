@@ -21,7 +21,134 @@
             .wa-tpl-scroll {
                 max-height: 68vh;
                 overflow-y: auto;
-                padding-right: 0.35rem;
+                padding-right: 0.4rem;
+            }
+
+            .wa-tpl-preview-sticky {
+                position: sticky;
+                top: 0;
+            }
+
+            .wa-ai-card {
+                border: 1px solid #bfdbfe;
+                border-radius: 10px;
+                background: #ffffff;
+                padding: 12px 14px;
+                box-shadow: 0 1px 2px rgba(37, 99, 235, 0.04);
+            }
+
+            .wa-ai-banner {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding: 9px 12px;
+                border-radius: 9px;
+                border: 1px solid #bfdbfe;
+                background: #f0f7ff;
+            }
+
+            .wa-ai-pill {
+                display: inline-flex;
+                align-items: center;
+                padding: 1px 6px;
+                border-radius: 5px;
+                background: #dbeafe;
+                color: #1d4ed8;
+                font-size: 10.5px;
+                font-weight: 600;
+                letter-spacing: 0.01em;
+                line-height: 1.4;
+            }
+
+            .wa-ai-field-tint {
+                background-color: #f0f7ff !important;
+                border-color: #bfdbfe !important;
+            }
+
+            .wa-ai-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                height: 30px;
+                padding: 0 11px;
+                border-radius: 7px;
+                border: 1px solid #93c5fd;
+                background: #ffffff;
+                color: #2563eb;
+                font-size: 12px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+
+            .wa-ai-btn:hover:not(:disabled) {
+                background: #eff6ff;
+                border-color: #60a5fa;
+            }
+
+            .wa-ai-btn:disabled {
+                opacity: 0.55;
+                cursor: not-allowed;
+                color: #64748b;
+                border-color: #cbd5e1;
+            }
+
+            .wa-ai-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                height: 28px;
+                padding: 0 9px;
+                border-radius: 6px;
+                border: 1px solid #e2e8f0;
+                background: #ffffff;
+                color: #334155;
+                font-size: 11.5px;
+                font-weight: 500;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+
+            .wa-ai-chip:hover:not(:disabled) {
+                background: #f8fafc;
+                border-color: #cbd5e1;
+            }
+
+            .wa-ai-chip:disabled {
+                opacity: 0.48;
+                cursor: not-allowed;
+            }
+
+            .wa-ai-skeleton-box {
+                margin-top: 10px;
+                padding: 12px;
+                border-radius: 8px;
+                border: 1px solid #dbeafe;
+                background: #f8fbff;
+            }
+
+            .wa-ai-skeleton-line {
+                height: 9px;
+                border-radius: 999px;
+                background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+                background-size: 200% 100%;
+                animation: waShimmer 1.4s infinite linear;
+            }
+
+            @keyframes waShimmer {
+                0% { background-position: 200% 0; }
+                100% { background-position: -200% 0; }
+            }
+
+            .wa-section-divider {
+                border-top: 1px solid #e5e7eb;
+                padding-top: 14px;
+            }
+
+            .attio-btn-primary:disabled {
+                opacity: 0.48;
+                cursor: not-allowed;
             }
 
             .wa-phone-bg {
@@ -38,7 +165,7 @@
             .wa-ghost-wrap {
                 position: relative;
                 background-color: #ffffff;
-                border-radius: 0.25rem;
+                border-radius: 7px;
             }
 
             .dark .wa-ghost-wrap {
@@ -46,18 +173,18 @@
             }
 
             .wa-ghost-layer,
-            .wa-ghost-textarea {
-                font-family: inherit;
-                font-size: 0.875rem;
-                line-height: 1.375rem;
-                letter-spacing: normal;
-                padding: 0.5rem 0.625rem;
-                border-width: 1px;
-                border-style: solid;
+            .attio-modal-card .wa-ghost-wrap textarea.wa-ghost-textarea {
+                font-family: inherit !important;
+                font-size: 13px !important;
+                line-height: 1.4 !important;
+                letter-spacing: normal !important;
+                padding: 8px 11px !important;
+                border-width: 1px !important;
+                border-style: solid !important;
                 white-space: pre-wrap;
                 word-wrap: break-word;
                 overflow-wrap: break-word;
-                box-sizing: border-box;
+                box-sizing: border-box !important;
                 width: 100%;
                 height: 82px;
             }
@@ -65,16 +192,18 @@
             .wa-ghost-layer {
                 position: absolute;
                 inset: 0;
-                border-color: transparent;
+                z-index: 0;
+                border-color: transparent !important;
                 pointer-events: none;
                 overflow: hidden;
                 color: transparent;
             }
 
-            .wa-ghost-textarea {
+            .attio-modal-card .wa-ghost-wrap textarea.wa-ghost-textarea {
                 position: relative;
                 z-index: 1;
                 background: transparent !important;
+                background-color: transparent !important;
                 display: block;
                 resize: none;
                 overflow-y: auto;
@@ -289,18 +418,52 @@
                         <x-slot:content>
                             <div class="wa-tpl-builder py-1">
                                 <!-- Left Column: Scrollable Form -->
-                                <div class="wa-tpl-scroll flex flex-col gap-3.5">
-                                    <!-- Message Box -->
-                                    <div class="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/20">
+                                <div class="wa-tpl-scroll flex flex-col gap-4">
+                                    <!-- State 4: Collapsed Applied Banner -->
+                                    <div
+                                        v-if="aiResult && ! showAiWriter && ! aiSuggestion && ! isGeneratingAi"
+                                        class="wa-ai-banner"
+                                    >
+                                        <div class="flex min-w-0 items-center gap-2">
+                                            <svg class="h-4 w-4 shrink-0" style="color: #2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                                            </svg>
+                                            <span class="truncate text-xs font-medium text-gray-800">
+                                                Draft applied to template
+                                            </span>
+                                            <span class="truncate rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-medium text-gray-700" style="border: 1px solid #dbeafe;">
+                                                @{{ form.name || aiResult.name }}
+                                            </span>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            class="shrink-0 rounded px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-white"
+                                            @click="showAiWriter = true"
+                                        >
+                                            Show ⌄
+                                        </button>
+                                    </div>
+
+                                    <!-- States 1-3: AI Message Box -->
+                                    <div v-else class="wa-ai-card">
                                         <div class="flex items-center justify-between gap-2">
-                                            <p class="text-sm font-bold text-gray-900 dark:text-white">
-                                                Message
-                                            </p>
+                                            <div class="flex items-center gap-2">
+                                                <span class="inline-flex h-6 w-6 items-center justify-center rounded-md" style="background: #eff6ff; color: #2563eb;">
+                                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                                                    </svg>
+                                                </span>
+                                                <p class="text-sm font-bold text-gray-900 dark:text-white">
+                                                    Message
+                                                </p>
+                                                <span class="wa-ai-pill">AI</span>
+                                            </div>
 
                                             <div class="flex items-center gap-2">
                                                 <span
                                                     v-if="aiResult?.provider"
-                                                    class="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-gray-600 shadow-xs dark:bg-gray-900 dark:text-gray-300"
+                                                    class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-gray-900 dark:text-gray-300"
                                                 >
                                                     @{{ aiResult.provider }}
                                                 </span>
@@ -313,7 +476,7 @@
                                                     style="width: 28px; height: 28px;"
                                                     :style="inlineSuggestionsEnabled
                                                         ? 'background: linear-gradient(135deg, #bae6fd 0%, #dbeafe 100%); border-color: #93c5fd; color: #111827;'
-                                                        : 'background: #ffffff; border-color: #d1d5db; color: #6b7280;'"
+                                                        : 'background: #ffffff; border-color: #e2e8f0; color: #64748b;'"
                                                     @mousedown.prevent="toggleInlineSuggestions"
                                                 >
                                                     <svg
@@ -324,7 +487,7 @@
                                                         stroke-width="1.9"
                                                         stroke-linecap="round"
                                                         stroke-linejoin="round"
-                                                        style="width: 16px; height: 16px;"
+                                                        style="width: 15px; height: 15px;"
                                                     >
                                                         <path d="M6 3l.8 2.2L9 6l-2.2.8L6 9l-.8-2.2L3 6l2.2-.8L6 3z" fill="currentColor" stroke="none" />
                                                         <path d="M16.5 4.5l3 3L10 17l-4 1 1-4 9.5-9.5z" />
@@ -334,10 +497,10 @@
 
                                                 <button
                                                     type="button"
-                                                    class="rounded border border-emerald-300 bg-white px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-gray-900 dark:text-emerald-300"
+                                                    class="rounded px-2 py-1 text-[11.5px] font-medium text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                                                     @click="showAiWriter = ! showAiWriter"
                                                 >
-                                                    @{{ showAiWriter ? 'Hide' : 'Show' }}
+                                                    @{{ showAiWriter ? 'Hide ⌃' : 'Show ⌄' }}
                                                 </button>
                                             </div>
                                         </div>
@@ -355,8 +518,8 @@
                                                     <textarea
                                                         ref="promptTextarea"
                                                         v-model="aiForm.prompt"
-                                                        placeholder="Type your message..."
-                                                        class="wa-ghost-textarea rounded border border-gray-300 text-gray-800 transition-all hover:border-gray-400 focus:border-emerald-500 dark:border-gray-800 dark:text-gray-200"
+                                                        placeholder="Describe your template idea (e.g. diwali wish, festive offer, appointment reminder)..."
+                                                        class="wa-ghost-textarea rounded-lg border border-gray-200 text-gray-800 transition-all hover:border-gray-300 focus:border-blue-400 dark:border-gray-800 dark:text-gray-200"
                                                         @input="onPromptInput"
                                                         @scroll="syncPromptGhostScroll"
                                                         @click="checkPromptCursorPosition"
@@ -392,7 +555,7 @@
                                                     </label>
                                                     <select
                                                         v-model="aiForm.goal"
-                                                        class="custom-select w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-800 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                                        class="custom-select w-full rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-800 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
                                                     >
                                                         <option value="promotional offer or customer discount">Offer / Discount</option>
                                                         <option value="festive greeting or customer appreciation wishes">Customer Wishes</option>
@@ -407,7 +570,7 @@
                                                     </label>
                                                     <select
                                                         v-model="aiForm.language"
-                                                        class="custom-select w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-800 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                                        class="custom-select w-full rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-800 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
                                                     >
                                                         <option value="en_US">English (en_US)</option>
                                                         <option value="en">English (en)</option>
@@ -424,7 +587,7 @@
                                                     </label>
                                                     <select
                                                         v-model="aiForm.tone"
-                                                        class="custom-select w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-800 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                                        class="custom-select w-full rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-800 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
                                                     >
                                                         <option value="friendly">Friendly</option>
                                                         <option value="professional">Professional</option>
@@ -433,29 +596,29 @@
                                                 </div>
                                             </div>
 
-                                            <!-- Rephrase / Generate Actions (Only once user enters a message) -->
-                                            <div v-if="hasAiPrompt" class="flex flex-wrap items-center justify-between gap-2">
+                                            <!-- Always-visible Rephrase Chips & Generate CTA (disabled until 5+ chars) -->
+                                            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                                                 <div class="flex flex-wrap items-center gap-1.5">
                                                     <button
                                                         type="button"
-                                                        class="rounded border border-gray-300 bg-white px-2 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-                                                        :disabled="isGeneratingAi"
+                                                        class="wa-ai-chip"
+                                                        :disabled="! hasAiPrompt || isGeneratingAi"
                                                         @click="generateWithAi('Make the message shorter and crisper while keeping the placeholders.')"
                                                     >
                                                         Make Shorter
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        class="rounded border border-gray-300 bg-white px-2 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-                                                        :disabled="isGeneratingAi"
+                                                        class="wa-ai-chip"
+                                                        :disabled="! hasAiPrompt || isGeneratingAi"
                                                         @click="generateWithAi('Rewrite in a polite, professional tone.')"
                                                     >
                                                         More Professional
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        class="rounded border border-gray-300 bg-white px-2 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-                                                        :disabled="isGeneratingAi"
+                                                        class="wa-ai-chip"
+                                                        :disabled="! hasAiPrompt || isGeneratingAi"
                                                         @click="generateWithAi('Rewrite as a pure transactional UTILITY reminder with zero promotional or discount wording so Meta approves it under UTILITY.')"
                                                     >
                                                         Utility-Safe
@@ -464,8 +627,8 @@
 
                                                 <button
                                                     type="button"
-                                                    class="attio-btn-outline"
-                                                    :disabled="isGeneratingAi"
+                                                    class="wa-ai-btn"
+                                                    :disabled="! hasAiPrompt || isGeneratingAi"
                                                     @click="generateWithAi()"
                                                 >
                                                     <svg
@@ -478,47 +641,80 @@
                                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
                                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
                                                     </svg>
-                                                    <span>@lang('whatsapp_templates::app.index.modal.ai-generate-btn')</span>
+                                                    <svg
+                                                        v-else
+                                                        class="h-3.5 w-3.5"
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        stroke-width="1.9"
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        aria-hidden="true"
+                                                    >
+                                                        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                                                    </svg>
+                                                    <span>@{{ isGeneratingAi ? 'Generating...' : 'Generate with AI' }}</span>
                                                 </button>
                                             </div>
-                                            <p v-else class="text-[11px] text-gray-500 dark:text-gray-400">
-                                                Enter your message above (at least 5 characters) to unlock rephrase &amp; AI drafting.
+
+                                            <p v-if="! hasAiPrompt" class="text-[11px] text-gray-500 dark:text-gray-400">
+                                                Enter at least 5 characters above to enable AI drafting &amp; quick refinements.
                                             </p>
 
                                             <p v-if="aiError" class="text-xs font-medium text-red-600 dark:text-red-400">
                                                 @{{ aiError }}
                                             </p>
 
-                                            <!-- Pending AI Suggestion Preview (Asks user before applying) -->
+                                            <!-- State 2: Generating Draft Skeleton -->
+                                            <div v-if="isGeneratingAi" class="wa-ai-skeleton-box">
+                                                <p class="mb-2.5 text-xs font-medium text-gray-600">
+                                                    Generating your draft...
+                                                </p>
+                                                <div class="flex flex-col gap-2">
+                                                    <div class="wa-ai-skeleton-line" style="width: 34%;"></div>
+                                                    <div class="wa-ai-skeleton-line" style="width: 96%;"></div>
+                                                    <div class="wa-ai-skeleton-line" style="width: 88%;"></div>
+                                                    <div class="wa-ai-skeleton-line" style="width: 62%;"></div>
+                                                </div>
+                                            </div>
+
+                                            <!-- State 3: Pending AI Suggestion Preview Card -->
                                             <div
-                                                v-if="aiSuggestion"
-                                                class="flex flex-col gap-2 rounded-lg border border-emerald-300 bg-white p-3 text-xs shadow-xs dark:border-emerald-800 dark:bg-gray-950"
+                                                v-else-if="aiSuggestion"
+                                                class="flex flex-col gap-2.5 rounded-lg p-3 text-xs"
+                                                style="border: 1px solid #bfdbfe; background: #ffffff;"
                                             >
-                                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                                    <div>
-                                                        <p class="font-bold text-gray-900 dark:text-white">
-                                                            AI Suggestion Ready
-                                                        </p>
-                                                        <p class="text-[11px] text-gray-500 dark:text-gray-400">
-                                                            Review this draft and choose whether to apply it to your template.
-                                                        </p>
+                                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                                    <div class="flex items-start gap-2">
+                                                        <svg class="mt-0.5 h-3.5 w-3.5 shrink-0" style="color: #2563eb;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path>
+                                                        </svg>
+                                                        <div>
+                                                            <p class="font-bold text-gray-900 dark:text-white">
+                                                                AI Suggestion Ready
+                                                            </p>
+                                                            <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                                                                Review this draft and choose whether to apply it to your template.
+                                                            </p>
+                                                        </div>
                                                     </div>
 
                                                     <div class="flex flex-wrap items-center gap-1">
-                                                        <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                                        <span class="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-gray-700">
                                                             @{{ aiSuggestion.name }}
                                                         </span>
-                                                        <span class="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                                                            @{{ aiSuggestion.category }}
+                                                        <span class="rounded px-1.5 py-0.5 text-[10.5px] font-semibold" style="background: #eff6ff; color: #1d4ed8;">
+                                                            @{{ titleCase(aiSuggestion.category) }}
                                                         </span>
                                                     </div>
                                                 </div>
 
-                                                <div class="rounded border border-gray-200 bg-gray-50 p-2.5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200">
+                                                <div class="rounded-md border border-gray-200 bg-gray-50 p-2.5 text-gray-800 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-200">
                                                     <p v-if="aiSuggestion.header_text" class="mb-1 font-bold text-gray-900 dark:text-white">
                                                         @{{ aiSuggestion.header_text }}
                                                     </p>
-                                                    <p class="whitespace-pre-wrap">@{{ aiSuggestion.body }}</p>
+                                                    <p class="whitespace-pre-wrap leading-relaxed">@{{ aiSuggestion.body }}</p>
                                                     <p v-if="aiSuggestion.footer_text" class="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400">
                                                         @{{ aiSuggestion.footer_text }}
                                                     </p>
@@ -526,7 +722,7 @@
                                                         <span
                                                             v-for="(btn, bIdx) in aiSuggestion.buttons"
                                                             :key="bIdx"
-                                                            class="rounded border border-blue-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-blue-600 dark:border-blue-900 dark:bg-gray-950 dark:text-blue-400"
+                                                            class="rounded border border-blue-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-blue-600"
                                                         >
                                                             @{{ buttonPreviewIcon(btn.type) }} @{{ btn.type === 'COPY_CODE' ? 'Copy offer code' : btn.text }}
                                                         </span>
@@ -545,28 +741,36 @@
                                                     @{{ warn }}
                                                 </div>
 
-                                                <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
-                                                    <button
-                                                        type="button"
-                                                        class="rounded border border-gray-300 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-                                                        @click="dismissAiSuggestion"
-                                                    >
-                                                        Discard
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        class="rounded bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
-                                                        @click="applyAiSuggestion"
-                                                    >
-                                                        Apply Suggestion
-                                                    </button>
+                                                <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                                                    <span class="text-[11px] text-gray-500">
+                                                        AI drafts can still be rejected by Meta.
+                                                    </span>
+
+                                                    <div class="flex items-center gap-2">
+                                                        <button
+                                                            type="button"
+                                                            class="attio-btn-outline"
+                                                            style="height: 30px; font-size: 12px;"
+                                                            @click="dismissAiSuggestion"
+                                                        >
+                                                            Discard
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            class="attio-btn-primary"
+                                                            style="height: 30px; font-size: 12px;"
+                                                            @click="applyAiSuggestion"
+                                                        >
+                                                            ✓ Apply to Template
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </div>
 
-                                            <!-- Applied AI Tips/Warnings -->
+                                            <!-- Applied AI Tips/Warnings (when user re-opens AI panel) -->
                                             <div
-                                                v-else-if="aiResult"
-                                                class="flex flex-col gap-1.5 rounded border border-emerald-200 bg-white p-2 text-xs dark:border-gray-800 dark:bg-gray-950"
+                                                v-else-if="aiResult && (aiResult.category_reason || (aiResult.warnings && aiResult.warnings.length))"
+                                                class="flex flex-col gap-1.5 rounded-md border border-blue-200 bg-white p-2.5 text-xs dark:border-gray-800 dark:bg-gray-950"
                                             >
                                                 <p v-if="aiResult.category_reason" class="text-gray-700 dark:text-gray-300">
                                                     <strong>Category tip:</strong> @{{ aiResult.category_reason }}
@@ -583,14 +787,21 @@
                                         </div>
                                     </div>
 
-                                    <!-- Template Name, Language & Category -->
-                                    <div class="rounded-lg border border-gray-200 p-3 dark:border-gray-800">
+                                    <!-- Template Details (Unboxed with hairline divider) -->
+                                    <div class="wa-section-divider flex flex-col gap-2">
+                                        <p class="text-sm font-bold text-gray-900 dark:text-white">
+                                            Template Details
+                                        </p>
+
                                         <div class="grid grid-cols-3 gap-2.5">
                                             <div>
-                                                <div class="mb-1 flex items-center justify-between">
-                                                    <label class="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                                        @lang('whatsapp_templates::app.index.modal.name-label')
-                                                    </label>
+                                                <div class="mb-1 flex items-center justify-between gap-1">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <label class="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                                            @lang('whatsapp_templates::app.index.modal.name-label')
+                                                        </label>
+                                                        <span v-if="aiFields.name" class="wa-ai-pill">AI</span>
+                                                    </div>
                                                     <span class="text-[11px] text-gray-400">@{{ (form.name || '').length }}/512</span>
                                                 </div>
                                                 <input
@@ -599,7 +810,8 @@
                                                     maxlength="512"
                                                     required
                                                     placeholder="@lang('whatsapp_templates::app.index.modal.name-placeholder')"
-                                                    class="w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                                    @input="aiFields.name = false"
+                                                    :class="['w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200', aiFields.name ? 'wa-ai-field-tint' : '']"
                                                 />
                                             </div>
 
@@ -607,48 +819,47 @@
                                                 <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">
                                                     @lang('whatsapp_templates::app.index.modal.language-label')
                                                 </label>
-                                                <input
-                                                    type="text"
-                                                    list="wa-template-languages"
+                                                <select
                                                     v-model="form.language"
-                                                    required
-                                                    placeholder="@lang('whatsapp_templates::app.index.modal.language-placeholder')"
-                                                    class="w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
-                                                />
-                                                <datalist id="wa-template-languages">
-                                                    <option value="en_US">English (US)</option>
-                                                    <option value="en">English</option>
-                                                    <option value="en_GB">English (UK)</option>
-                                                    <option value="ta">Tamil</option>
-                                                    <option value="hi">Hindi</option>
-                                                    <option value="ar">Arabic</option>
-                                                    <option value="es">Spanish</option>
-                                                </datalist>
+                                                    class="custom-select w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                                >
+                                                    <option
+                                                        v-for="opt in templateLanguageOptions"
+                                                        :key="opt.value"
+                                                        :value="opt.value"
+                                                    >
+                                                        @{{ opt.label }}
+                                                    </option>
+                                                </select>
                                             </div>
 
                                             <div>
-                                                <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                                    @lang('whatsapp_templates::app.index.modal.category-label')
-                                                </label>
+                                                <div class="mb-1 flex items-center gap-1.5">
+                                                    <label class="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                                        @lang('whatsapp_templates::app.index.modal.category-label')
+                                                    </label>
+                                                    <span v-if="aiFields.category" class="wa-ai-pill">AI</span>
+                                                </div>
                                                 <select
                                                     v-model="form.category"
-                                                    class="custom-select w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                                    @change="aiFields.category = false"
+                                                    :class="['custom-select w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200', aiFields.category ? 'wa-ai-field-tint' : '']"
                                                 >
-                                                    <option value="MARKETING">MARKETING</option>
-                                                    <option value="UTILITY">UTILITY</option>
-                                                    <option value="AUTHENTICATION">AUTHENTICATION</option>
+                                                    <option value="MARKETING">Marketing</option>
+                                                    <option value="UTILITY">Utility</option>
+                                                    <option value="AUTHENTICATION">Authentication</option>
                                                 </select>
                                             </div>
                                         </div>
-                                        <p class="mt-1 text-[11px] text-gray-500">
+                                        <p class="text-[11px] text-gray-500">
                                             @lang('whatsapp_templates::app.index.modal.name-help')
                                         </p>
                                     </div>
 
-                                    <!-- 1. Content Section -->
-                                    <div class="flex flex-col gap-3 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
+                                    <!-- Content Section (Unboxed with hairline divider) -->
+                                    <div class="wa-section-divider flex flex-col gap-3">
                                         <p class="text-sm font-bold text-gray-900 dark:text-white">
-                                            1. @lang('whatsapp_templates::app.index.modal.content-heading')
+                                            @lang('whatsapp_templates::app.index.modal.content-heading')
                                         </p>
 
                                         <div class="grid grid-cols-2 gap-2.5">
@@ -772,9 +983,12 @@
                                         <!-- Body + Formatting Toolbar -->
                                         <div>
                                             <div class="mb-1 flex items-center justify-between">
-                                                <label class="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                                    @lang('whatsapp_templates::app.index.modal.body-label')
-                                                </label>
+                                                <div class="flex items-center gap-1.5">
+                                                    <label class="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                                        @lang('whatsapp_templates::app.index.modal.body-label')
+                                                    </label>
+                                                    <span v-if="aiFields.body" class="wa-ai-pill">AI</span>
+                                                </div>
                                                 <span class="text-[11px] text-gray-400">@{{ (form.body || '').length }}/1024</span>
                                             </div>
 
@@ -785,7 +999,8 @@
                                                 maxlength="1024"
                                                 rows="4"
                                                 placeholder="@lang('whatsapp_templates::app.index.modal.body-placeholder')"
-                                                class="w-full rounded-t border border-gray-300 px-2.5 py-2 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                                @input="aiFields.body = false"
+                                                :class="['w-full rounded-t border border-gray-300 px-2.5 py-2 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200', aiFields.body ? 'wa-ai-field-tint' : '']"
                                             ></textarea>
 
                                             <div class="relative flex flex-wrap items-center justify-between gap-2 rounded-b border border-t-0 border-gray-300 bg-gray-50 px-2 py-1.5 dark:border-gray-800 dark:bg-gray-950">
@@ -901,9 +1116,12 @@
                                         <!-- Footer · Optional -->
                                         <div>
                                             <div class="mb-1 flex items-center justify-between">
-                                                <label class="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                                    @lang('whatsapp_templates::app.index.modal.footer-label') <span class="font-normal text-gray-400">· Optional</span>
-                                                </label>
+                                                <div class="flex items-center gap-1.5">
+                                                    <label class="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                                                        @lang('whatsapp_templates::app.index.modal.footer-label') <span class="font-normal text-gray-400">· Optional</span>
+                                                    </label>
+                                                    <span v-if="aiFields.footer_text" class="wa-ai-pill">AI</span>
+                                                </div>
                                                 <span class="text-[11px] text-gray-400">@{{ (form.footer_text || '').length }}/60</span>
                                             </div>
                                             <input
@@ -911,18 +1129,22 @@
                                                 v-model="form.footer_text"
                                                 maxlength="60"
                                                 placeholder="@lang('whatsapp_templates::app.index.modal.footer-placeholder')"
-                                                class="w-full rounded border border-gray-300 px-2.5 py-1.5 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                                @input="aiFields.footer_text = false"
+                                                :class="['w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200', aiFields.footer_text ? 'wa-ai-field-tint' : '']"
                                             />
                                         </div>
                                     </div>
 
-                                    <!-- 2. Buttons Section -->
-                                    <div class="flex flex-col gap-2.5 rounded-lg border border-gray-200 p-3 dark:border-gray-800">
+                                    <!-- Buttons Section (Unboxed with hairline divider) -->
+                                    <div class="wa-section-divider flex flex-col gap-2.5">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <div>
-                                                <p class="text-sm font-bold text-gray-900 dark:text-white">
-                                                    2. @lang('whatsapp_templates::app.index.modal.buttons-heading')
-                                                </p>
+                                                <div class="flex items-center gap-1.5">
+                                                    <p class="text-sm font-bold text-gray-900 dark:text-white">
+                                                        @lang('whatsapp_templates::app.index.modal.buttons-heading')
+                                                    </p>
+                                                    <span v-if="aiFields.buttons" class="wa-ai-pill">AI</span>
+                                                </div>
                                                 <p class="text-[11px] text-gray-500">
                                                     @lang('whatsapp_templates::app.index.modal.buttons-help')
                                                 </p>
@@ -1060,8 +1282,8 @@
                                 </div>
 
                                 <!-- Right Column: Sticky Live WhatsApp Preview -->
-                                <div class="rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-950">
-                                    <p class="mb-2 text-xs font-bold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                <div class="wa-tpl-preview-sticky rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-950">
+                                    <p class="mb-2 text-xs font-semibold text-gray-700 dark:text-gray-300">
                                         WhatsApp Preview
                                     </p>
 
@@ -1130,32 +1352,44 @@
                         </x-slot>
 
                         <x-slot:footer>
-                            <div class="flex items-center justify-end gap-2">
+                            <div class="flex w-full items-center justify-between gap-2">
                                 <button
                                     type="button"
                                     class="attio-btn-outline"
-                                    @click="$refs.createModal.close()"
+                                    :style="hasCreateContent ? 'color: #dc2626;' : 'opacity: 0.45; cursor: not-allowed;'"
+                                    :disabled="! hasCreateContent || isSubmitting || isGeneratingAi"
+                                    @click="resetCreateForm"
                                 >
-                                    @lang('whatsapp_templates::app.index.modal.cancel-btn')
+                                    Clear
                                 </button>
 
-                                <button
-                                    type="submit"
-                                    class="attio-btn-primary"
-                                    :disabled="isSubmitting || isUploadingMedia"
-                                >
-                                    <svg
-                                        v-if="isSubmitting"
-                                        class="h-3.5 w-3.5 animate-spin"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        aria-hidden="true"
+                                <div class="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        class="attio-btn-outline"
+                                        @click="closeCreateModal"
                                     >
-                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                                    </svg>
-                                    <span>@lang('whatsapp_templates::app.index.modal.submit-btn')</span>
-                                </button>
+                                        @lang('whatsapp_templates::app.index.modal.cancel-btn')
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        class="attio-btn-primary"
+                                        :disabled="isSubmitDisabled"
+                                    >
+                                        <svg
+                                            v-if="isSubmitting"
+                                            class="h-3.5 w-3.5 animate-spin"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            aria-hidden="true"
+                                        >
+                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                        </svg>
+                                        <span>@lang('whatsapp_templates::app.index.modal.submit-btn')</span>
+                                    </button>
+                                </div>
                             </div>
                         </x-slot>
                     </x-admin::modal>
@@ -1303,6 +1537,14 @@
                         pendingButtonType: '',
                         aiSuggestion: null,
                         aiResult: null,
+                        aiFields: {
+                            name: false,
+                            category: false,
+                            header_text: false,
+                            body: false,
+                            footer_text: false,
+                            buttons: false,
+                        },
                         previewTemplate: null,
                         quickEmojis: ['😊', '👋', '🎉', '✅', '📅', '✨', '📞', '🎁'],
                         aiForm: {
@@ -1337,6 +1579,56 @@
                 computed: {
                     hasAiPrompt() {
                         return (this.aiForm.prompt || '').trim().length >= 5;
+                    },
+
+                    hasCreateContent() {
+                        return Boolean(
+                            (this.form.name || '').trim()
+                            || (this.form.header_text || '').trim()
+                            || (this.form.header_sample || '').trim()
+                            || this.form.header_media_handle
+                            || (this.form.body || '').trim()
+                            || (this.form.footer_text || '').trim()
+                            || this.form.buttons.length
+                            || (this.aiForm.prompt || '').trim()
+                            || this.aiSuggestion
+                            || this.aiResult
+                        );
+                    },
+
+                    templateLanguageOptions() {
+                        const base = [
+                            { value: 'en_US', label: 'en_US' },
+                            { value: 'en', label: 'en' },
+                            { value: 'en_GB', label: 'en_GB' },
+                            { value: 'ta', label: 'ta (Tamil)' },
+                            { value: 'hi', label: 'hi (Hindi)' },
+                            { value: 'ar', label: 'ar (Arabic)' },
+                            { value: 'es', label: 'es (Spanish)' },
+                        ];
+
+                        const current = (this.form.language || '').trim();
+                        if (current && ! base.some(opt => opt.value === current)) {
+                            base.unshift({ value: current, label: current });
+                        }
+
+                        return base;
+                    },
+
+                    isSubmitDisabled() {
+                        if (this.isSubmitting || this.isUploadingMedia) {
+                            return true;
+                        }
+
+                        if (! (this.form.name || '').trim() || ! (this.form.body || '').trim()) {
+                            return true;
+                        }
+
+                        if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(this.form.header_type) && ! this.form.header_media_handle) {
+                            return true;
+                        }
+
+                        return false;
                     },
 
                     filteredTemplates() {
@@ -1636,10 +1928,12 @@
                         };
 
                         this.form.buttons.push(entry);
+                        this.aiFields.buttons = false;
                     },
 
                     removeButton(index) {
                         this.form.buttons.splice(index, 1);
+                        this.aiFields.buttons = false;
                     },
 
                     onVariableTypeChange() {
@@ -1703,6 +1997,7 @@
                     },
 
                     insertAtBodyCursor(snippet) {
+                        this.aiFields.body = false;
                         const el = this.$refs.bodyTextarea;
                         const text = this.form.body || '';
 
@@ -1723,6 +2018,7 @@
                     },
 
                     wrapBodySelection(prefix, suffix) {
+                        this.aiFields.body = false;
                         const el = this.$refs.bodyTextarea;
                         const text = this.form.body || '';
 
@@ -2068,12 +2364,13 @@
                     },
 
                     openCreateModal() {
-                        this.formError = '';
-                        this.aiError = '';
-                        this.mediaUploadError = '';
-                        this.showEmojiPicker = false;
-                        this.clearInlineGhost();
+                        this.resetCreateForm();
                         this.$refs.createModal.open();
+                    },
+
+                    closeCreateModal() {
+                        this.resetCreateForm();
+                        this.$refs.createModal.close();
                     },
 
                     generateWithAi(refineInstruction = '') {
@@ -2131,18 +2428,32 @@
                         }
 
                         this.aiResult = draft;
-                        this.form.name = draft.name || this.form.name;
-                        this.form.language = draft.language || this.form.language;
-                        this.form.category = draft.category || this.form.category;
-                        this.form.body = draft.body || this.form.body;
+
+                        if (draft.name) {
+                            this.form.name = draft.name;
+                            this.aiFields.name = true;
+                        }
+                        if (draft.language) {
+                            this.form.language = draft.language;
+                        }
+                        if (draft.category) {
+                            this.form.category = draft.category;
+                            this.aiFields.category = true;
+                        }
+                        if (draft.body) {
+                            this.form.body = draft.body;
+                            this.aiFields.body = true;
+                        }
 
                         if (draft.header_text) {
                             this.form.header_type = 'TEXT';
                             this.form.header_text = draft.header_text;
+                            this.aiFields.header_text = true;
                         }
 
-                        if (typeof draft.footer_text === 'string') {
+                        if (typeof draft.footer_text === 'string' && draft.footer_text !== '') {
                             this.form.footer_text = draft.footer_text;
+                            this.aiFields.footer_text = true;
                         }
 
                         if (Array.isArray(draft.buttons) && draft.buttons.length) {
@@ -2153,6 +2464,7 @@
                                 phone_number: b.phone_number || '',
                                 example: b.example || '',
                             }));
+                            this.aiFields.buttons = true;
                         }
 
                         const nextSamples = {};
@@ -2171,6 +2483,7 @@
                         this.bodySamples = nextSamples;
                         this.syncBodySamplesFromText();
                         this.aiSuggestion = null;
+                        this.showAiWriter = false;
 
                         this.$emitter.emit('add-flash', {
                             type: 'success',
@@ -2237,6 +2550,9 @@
 
                     resetCreateForm() {
                         this.form.name = '';
+                        this.form.language = 'en_US';
+                        this.form.category = 'MARKETING';
+                        this.form.variable_type = 'number';
                         this.form.header_type = 'NONE';
                         this.form.header_text = '';
                         this.form.header_sample = '';
@@ -2244,11 +2560,27 @@
                         this.form.footer_text = '';
                         this.form.buttons = [];
                         this.bodySamples = {};
+                        this.pendingButtonType = '';
                         this.aiForm.prompt = '';
+                        this.aiForm.goal = 'promotional offer or customer discount';
+                        this.aiForm.language = 'en_US';
+                        this.aiForm.tone = 'friendly';
                         this.lastPromptValue = '';
                         this.inlineSuggestionsEnabled = false;
                         this.aiSuggestion = null;
                         this.aiResult = null;
+                        this.showAiWriter = true;
+                        this.formError = '';
+                        this.aiError = '';
+                        this.showEmojiPicker = false;
+                        this.aiFields = {
+                            name: false,
+                            category: false,
+                            header_text: false,
+                            body: false,
+                            footer_text: false,
+                            buttons: false,
+                        };
                         this.clearInlineGhost();
                         this.clearHeaderMedia();
                     },

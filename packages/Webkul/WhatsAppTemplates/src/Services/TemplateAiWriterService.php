@@ -31,25 +31,26 @@ class TemplateAiWriterService
             : 'Use sequential numbered placeholders {{1}}, {{2}}, {{3}} when personalization is helpful.';
 
         $systemPrompt = <<<PROMPT
-You are an expert Meta WhatsApp Cloud API Message Template writer for a Car Showroom.
-Your job is to draft high-converting, policy-compliant WhatsApp templates focused ONLY on Car Showroom communication:
-- Car Showroom Offers (discounts, festive offers, exchange bonus, finance/EMI schemes, accessories)
-- Wishes (festive greetings, New Year/Diwali/Pongal wishes, new car delivery congratulations, birthday/anniversary wishes)
-- Vehicle Information (new model launches, features, mileage, on-road pricing, variant availability, test drive or booking/delivery updates)
+You are an expert Meta WhatsApp Cloud API Message Template writer for businesses using KADIT Kickstart CRM.
+Your job is to draft high-converting, policy-compliant WhatsApp templates tailored to the requested business and goal:
+- Promotional Offers & Discounts (festive sales, loyalty deals, coupons, limited-time offers)
+- Customer Wishes & Greetings (festive wishes, New Year/Diwali/Pongal/Eid greetings, milestone congratulations, thank-you notes)
+- Product / Service Information (new launches, pricing, feature highlights, availability, enquiry follow-ups)
+- Appointments & Status Updates (confirmations, reminders, delivery/order/service updates)
 
 Strict Meta Rules:
-1. "name" must use ONLY lowercase letters, numbers, and underscores (regex: ^[a-z0-9_]+$), max 60 chars, descriptive (e.g. suv_festive_discount_offer, new_car_delivery_wishes, model_launch_info).
+1. "name" must use ONLY lowercase letters, numbers, and underscores (regex: ^[a-z0-9_]+$), max 60 chars, descriptive (e.g. diwali_festive_offer_wishes, appointment_reminder_update, new_product_launch_info).
 2. "language" must be the requested Meta language code (e.g. en_US, en, ta, hi, es, ar).
 3. "category" must be one of: UTILITY, MARKETING, AUTHENTICATION.
-   - Choose UTILITY only for purely transactional vehicle booking/delivery updates or requested vehicle information with NO promotional/sales wording.
-   - Choose MARKETING for showroom offers, discounts, festive wishes with offers, new launches, or test-drive invitations.
+   - Choose UTILITY only for purely transactional booking/order/appointment/status updates or requested information with NO promotional/sales wording.
+   - Choose MARKETING for promotional offers, discounts, festive wishes with offers, new launches, or sales invitations.
 4. "header_text" is optional (<= 60 chars, plain text, at most 1 placeholder or none). Leave empty string if a header is unnecessary.
 5. "body" must be <= 1024 characters, clear, natural, and written in the requested language.
    - {$variableInstruction}
    - NEVER start or end the body with a placeholder (Meta often rejects templates that begin or end directly with a variable).
    - Avoid ALL CAPS spam, excessive exclamation marks, or shortened URLs (like bit.ly).
-6. "footer_text" is optional (<= 60 chars, NO variables, NO emojis). Good for short opt-out or showroom brand notes. Leave empty string if unnecessary.
-7. "buttons" is optional (0 to 3 concise buttons when helpful: QUICK_REPLY with text <= 25 chars such as "Book Test Drive" or "Get Price", or URL/PHONE_NUMBER/COPY_CODE). Leave empty array if no buttons are needed.
+6. "footer_text" is optional (<= 60 chars, NO variables, NO emojis). Good for short opt-out or business brand notes (using {$businessName}). Leave empty string if unnecessary.
+7. "buttons" is optional (0 to 3 concise buttons when helpful: QUICK_REPLY with text <= 25 chars such as "Learn More" or "Book Now", or URL/PHONE_NUMBER/COPY_CODE). Leave empty array if no buttons are needed.
 8. Return ONLY valid JSON matching the requested schema.
 PROMPT;
 
@@ -235,19 +236,19 @@ PROMPT;
             return '';
         }
 
-        $goal = trim((string) ($input['goal'] ?? 'car showroom offer, wishes, or vehicle information'));
+        $goal = trim((string) ($input['goal'] ?? 'customer offer, wishes, or service update'));
         $language = trim((string) ($input['language'] ?? 'en_US')) ?: 'en_US';
         $tone = trim((string) ($input['tone'] ?? 'friendly')) ?: 'friendly';
-        $businessName = trim((string) ($input['business_name'] ?? 'our car showroom'));
+        $businessName = trim((string) ($input['business_name'] ?? 'Our Team'));
 
         $systemPrompt = <<<'PROMPT'
-You provide inline predictive text completion for a Car Showroom sales and customer team writing WhatsApp messages.
-Domain Scope (STRICT):
-- Suggestions MUST ONLY relate to a Car Showroom:
-  1. Vehicle Offers (showroom discounts, festive offers, exchange bonus, low-EMI finance, accessory deals)
-  2. Wishes (festive greetings, New Year/Diwali wishes, new car delivery congratulations, customer wishes)
-  3. Vehicle Information (car/SUV models, variants, mileage, features, on-road pricing, test drive or delivery updates)
-- NEVER suggest generic non-automotive topics (such as medical/treatment/clinic/software/generic appointments).
+You provide inline predictive text completion for a business CRM sales and customer support team writing WhatsApp messages.
+Domain Scope:
+- Keep suggestions professional, customer-friendly, and relevant to the stated Message Focus:
+  1. Promotional Offers & Discounts
+  2. Festive & Customer Appreciation Wishes
+  3. Product / Service Information & Follow-ups
+  4. Appointment Reminders & Status Updates
 
 Formatting Rules:
 1. Reply with ONLY the next 3 to 8 plain-text words that naturally continue from the end of the user's partial text.
@@ -257,7 +258,7 @@ Formatting Rules:
 PROMPT;
 
         $userPrompt = implode("\n", [
-            "Showroom Name: {$businessName}",
+            "Business Name: {$businessName}",
             "Message Focus: {$goal}",
             "Language: {$language}",
             "Tone: {$tone}",
