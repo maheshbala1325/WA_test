@@ -144,16 +144,6 @@
                                 <div>
                                     <div style="font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px;" class="text-gray-900 dark:text-white">
                                         <span>@{{ activeConversation.contact_name }}</span>
-                                        @if (bouncer()->hasPermission('whatsapp.chat'))
-                                            <a v-if="activeConversation.lead_id" class="inline-flex items-center gap-0.5 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
-                                                :href="'{{ route('admin.leads.view', ':id') }}'.replace(':id', activeConversation.lead_id)">
-                                                <span>Open lead</span>
-                                                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                    <path d="M7 17 17 7"></path>
-                                                    <path d="M7 7h10v10"></path>
-                                                </svg>
-                                            </a>
-                                        @endif
                                         <span v-if="activeConversation.phone_number && activeConversation.contact_name !== activeConversation.phone_number" style="font-size: 12px; font-weight: 400; color: var(--attio-text-muted);">
                                             (@{{ formatDisplayPhone(activeConversation.phone_number) }})
                                         </span>
