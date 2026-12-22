@@ -34,7 +34,6 @@ class AccountController extends Controller
 
         $this->validate(request(), [
             'name' => 'required',
-            'email' => 'email|unique:users,email,'.$user->id,
             'password' => 'nullable|min:6|confirmed',
             'current_password' => 'required|min:6',
             'image.*' => 'nullable|mimes:bmp,jpeg,jpg,png,webp',
@@ -42,7 +41,6 @@ class AccountController extends Controller
 
         $data = request()->only([
             'name',
-            'email',
             'password',
             'password_confirmation',
             'current_password',

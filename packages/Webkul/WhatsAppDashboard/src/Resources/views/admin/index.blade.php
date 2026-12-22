@@ -166,6 +166,7 @@
                 align-items: center;
                 justify-content: center;
                 padding: 1rem;
+                animation: waModalFadeIn 0.14s ease-out both;
             }
 
             .wa-modal-panel {
@@ -174,14 +175,34 @@
                 max-height: 85vh;
                 display: flex;
                 flex-direction: column;
+                animation: waModalPopIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
             }
 
             .wa-modal-scroll {
-                flex: 1 1 0%;
+                height: clamp(320px, 55vh, 480px);
                 min-height: 0;
-                max-height: 55vh;
                 overflow-y: auto;
                 overflow-x: auto;
+            }
+
+            @keyframes waModalFadeIn {
+                from {
+                    opacity: 0;
+                }
+                to {
+                    opacity: 1;
+                }
+            }
+
+            @keyframes waModalPopIn {
+                from {
+                    opacity: 0;
+                    transform: translateY(6px) scale(0.985);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
             }
         </style>
     @endPushOnce
@@ -315,9 +336,6 @@
                                 <p class="text-sm font-semibold text-gray-900 dark:text-white">
                                     Recent Broadcast Campaigns
                                 </p>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">
-                                    Click a campaign to filter KPIs
-                                </span>
                             </div>
 
                             <div class="flex items-center gap-2.5">
@@ -589,11 +607,11 @@
                             class="wa-modal-scroll"
                             @scroll="onKpiModalScroll"
                         >
-                            <div v-if="kpiModal.loading" class="px-4 py-10 text-center text-xs text-gray-500 dark:text-gray-400">
+                            <div v-if="kpiModal.loading" class="flex h-full items-center justify-center px-4 text-center text-xs text-gray-500 dark:text-gray-400">
                                 Loading recipient details...
                             </div>
 
-                            <div v-else-if="kpiModal.error" class="px-4 py-8 text-center text-xs text-red-600 dark:text-red-400">
+                            <div v-else-if="kpiModal.error" class="flex h-full items-center justify-center px-4 text-center text-xs text-red-600 dark:text-red-400">
                                 @{{ kpiModal.error }}
                             </div>
 

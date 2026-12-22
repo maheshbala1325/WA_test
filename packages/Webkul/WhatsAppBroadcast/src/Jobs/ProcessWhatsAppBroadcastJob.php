@@ -107,18 +107,19 @@ class ProcessWhatsAppBroadcastJob implements ShouldQueue
             }
         }
 
-        $sentCount = WhatsAppBroadcastLog::where('campaign_id', $campaign->id)
-            ->whereIn('status', ['sent', 'delivered', 'read'])
-            ->count();
-        $deliveredCount = WhatsAppBroadcastLog::where('campaign_id', $campaign->id)
-            ->whereIn('status', ['delivered', 'read'])
-            ->count();
-        $readCount = WhatsAppBroadcastLog::where('campaign_id', $campaign->id)
-            ->where('status', 'read')
-            ->count();
-        $failedCount = WhatsAppBroadcastLog::where('campaign_id', $campaign->id)
-            ->where('status', 'failed')
-            ->count();
+        $counts = WhatsAppBroadcastLog::where('campaign_id', $campaign->id)
+            ->selectRaw("
+                SUM(CASE WHEN status IN ('sent', 'delivered', 'read') THEN 1 ELSE 0 END) as sent_count,
+                SUM(CASE WHEN status IN ('delivered', 'read') THEN 1 ELSE 0 END) as delivered_count,
+                SUM(CASE WHEN status = 'read' THEN 1 ELSE 0 END) as read_count,
+                SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) as failed_count
+            ")
+            ->first();
+
+        $sentCount = (int) ($counts->sent_count ?? 0);
+        $deliveredCount = (int) ($counts->delivered_count ?? 0);
+        $readCount = (int) ($counts->read_count ?? 0);
+        $failedCount = (int) ($counts->failed_count ?? 0);
 
         $finalStatus = ($sentCount === 0 && $failedCount > 0) ? 'failed' : 'completed';
 

@@ -28,8 +28,18 @@ class ChatController extends Controller
     public function index(): View|JsonResponse
     {
         if (request()->ajax()) {
-            $messages = WhatsAppMessage::orderBy('created_at', 'desc')->get();
-            $customerMaps = $this->buildCustomerLookupMaps();
+            $messages = WhatsAppMessage::orderBy('created_at', 'desc')
+                ->get([
+                    'id',
+                    'direction',
+                    'from_number',
+                    'to_number',
+                    'body',
+                    'type',
+                    'status',
+                    'raw_payload',
+                    'created_at',
+                ]);
 
             // Group all messages strictly by 10-digit phone number
             $grouped = $messages->groupBy(function ($msg) {
@@ -38,6 +48,13 @@ class ChatController extends Controller
 
                 return strlen($clean) >= 10 ? substr($clean, -10) : ($clean ?: 'unknown');
             });
+
+            $peerKeys = $grouped->keys()
+                ->filter(fn ($key) => $key !== '' && $key !== 'unknown')
+                ->values()
+                ->all();
+
+            $customerMaps = $this->buildCustomerLookupMaps($peerKeys);
 
             $conversations = $grouped->map(function ($msgs, $phone10) use ($customerMaps) {
                 $lastMsg = $msgs->first();
@@ -492,9 +509,8 @@ class ChatController extends Controller
 
         $like = '%'.addcslashes($query, '%_\\').'%';
 
-        // Match customer names/numbers first so searching by name finds their chat even if Person is not linked.
-        $customerMaps = $this->buildCustomerLookupMaps($query);
-        $matchedCustomerPeers = $customerMaps['matchedPeers'];
+        // Match customer names/numbers in SQL so searching by name finds their chat without loading the entire customers table.
+        $matchedCustomerPeers = $this->findCustomerPeersBySearch($query);
 
         $msgQuery = WhatsAppMessage::query()
             ->where(function ($q) use ($like, $matchedCustomerPeers) {
@@ -510,7 +526,16 @@ class ChatController extends Controller
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->limit(80)
-            ->get();
+            ->get([
+                'id',
+                'direction',
+                'from_number',
+                'to_number',
+                'body',
+                'type',
+                'raw_payload',
+                'created_at',
+            ]);
 
         $grouped = $msgQuery->groupBy(function ($msg) {
             $raw = $msg->direction === 'inbound' ? $msg->from_number : $msg->to_number;
@@ -519,7 +544,12 @@ class ChatController extends Controller
             return strlen($clean) >= 10 ? substr($clean, -10) : ($clean ?: 'unknown');
         });
 
-        $items = $grouped->take(10)->map(function ($msgs, $phone10) use ($customerMaps) {
+        $topGrouped = $grouped->take(10);
+        $customerMaps = $this->buildCustomerLookupMaps(
+            $topGrouped->keys()->filter(fn ($k) => $k !== '' && $k !== 'unknown')->values()->all()
+        );
+
+        $items = $topGrouped->map(function ($msgs, $phone10) use ($customerMaps) {
             $lastMsg = $msgs->first();
             $rawPhone = $lastMsg->direction === 'inbound' ? $lastMsg->from_number : $lastMsg->to_number;
             $displayName = $this->resolveConversationDisplayName(
@@ -543,56 +573,93 @@ class ChatController extends Controller
     }
 
     /**
-     * Build lookup maps of saved customer names keyed by normalized full digits and last 10 digits.
+     * Find up to 50 normalized 10-digit customer phone keys matching a Mega Search term in SQL.
      *
-     * @return array{byFull: array<string, string>, byPeer10: array<string, string>, matchedPeers: list<string>}
+     * @return list<string>
      */
-    protected function buildCustomerLookupMaps(string $searchQuery = ''): array
+    protected function findCustomerPeersBySearch(string $searchQuery): array
+    {
+        if ($searchQuery === '' || ! Schema::hasTable('customers')) {
+            return [];
+        }
+
+        $like = '%'.addcslashes($searchQuery, '%_\\').'%';
+
+        $rows = DB::table('customers')
+            ->select(['mobile_number'])
+            ->whereNotNull('mobile_number')
+            ->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                    ->orWhere('mobile_number', 'like', $like);
+            })
+            ->limit(50)
+            ->get();
+
+        $peers = [];
+        foreach ($rows as $row) {
+            $digits = preg_replace('/\D+/', '', (string) $row->mobile_number);
+            if ($digits !== '') {
+                $peers[] = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
+            }
+        }
+
+        return array_values(array_unique($peers));
+    }
+
+    /**
+     * Build lookup maps of saved customer names keyed by normalized full digits and last 10 digits,
+     * filtered in SQL to only the requested peer keys.
+     *
+     * @param  list<string>  $peerKeys
+     * @return array{byFull: array<string, string>, byPeer10: array<string, string>}
+     */
+    protected function buildCustomerLookupMaps(array $peerKeys = []): array
     {
         $byFull = [];
         $byPeer10 = [];
-        $matchedPeers = [];
 
-        if (! Schema::hasTable('customers')) {
-            return compact('byFull', 'byPeer10', 'matchedPeers');
+        $cleanKeys = array_values(array_unique(array_filter(array_map(
+            fn ($k) => preg_replace('/\D+/', '', (string) $k),
+            $peerKeys
+        ))));
+
+        if (empty($cleanKeys) || ! Schema::hasTable('customers')) {
+            return compact('byFull', 'byPeer10');
         }
 
-        $customers = DB::table('customers')
-            ->select(['name', 'mobile_number'])
-            ->whereNotNull('mobile_number')
-            ->get();
+        foreach (array_chunk($cleanKeys, 500) as $chunk) {
+            $placeholders = implode(', ', array_fill(0, count($chunk), '?'));
 
-        $lowerQuery = mb_strtolower($searchQuery);
+            $customers = DB::table('customers')
+                ->select(['name', 'mobile_number'])
+                ->whereNotNull('mobile_number')
+                ->whereRaw(
+                    "RIGHT(REPLACE(REPLACE(REPLACE(mobile_number, '+', ''), ' ', ''), '-', ''), 10) IN ({$placeholders})",
+                    $chunk
+                )
+                ->get();
 
-        foreach ($customers as $customer) {
-            $name = trim((string) ($customer->name ?? ''));
-            $digits = preg_replace('/\D+/', '', (string) $customer->mobile_number);
+            foreach ($customers as $customer) {
+                $name = trim((string) ($customer->name ?? ''));
+                $digits = preg_replace('/\D+/', '', (string) $customer->mobile_number);
 
-            if ($digits === '' || $name === '') {
-                continue;
-            }
+                if ($digits === '' || $name === '') {
+                    continue;
+                }
 
-            $peer10 = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
+                $peer10 = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
 
-            if (! isset($byFull[$digits])) {
-                $byFull[$digits] = $name;
-            }
+                if (! isset($byFull[$digits])) {
+                    $byFull[$digits] = $name;
+                }
 
-            if (! isset($byPeer10[$peer10])) {
-                $byPeer10[$peer10] = $name;
-            }
-
-            if (
-                $searchQuery !== ''
-                && (str_contains(mb_strtolower($name), $lowerQuery) || str_contains((string) $customer->mobile_number, $searchQuery))
-            ) {
-                $matchedPeers[] = $peer10;
+                if (! isset($byPeer10[$peer10])) {
+                    $byPeer10[$peer10] = $name;
+                }
             }
         }
 
-        $matchedPeers = array_values(array_unique($matchedPeers));
-
-        return compact('byFull', 'byPeer10', 'matchedPeers');
+        return compact('byFull', 'byPeer10');
     }
 
     /**

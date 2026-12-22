@@ -5,6 +5,7 @@ namespace Webkul\Admin\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use Webkul\Admin\Models\CrmNotification;
+use Webkul\Admin\Services\CrmNotificationService;
 use Webkul\Lead\Models\Lead;
 
 class CrmNotificationController extends Controller
@@ -23,15 +24,22 @@ class CrmNotificationController extends Controller
             ]);
         }
 
-        $unreadCount = CrmNotification::where('user_id', $userId)
+        $allUnread = CrmNotification::where('user_id', $userId)
             ->where('is_read', false)
-            ->count();
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->get();
+
+        $unreadCount = self::consolidateUnreadWhatsApp($allUnread)->count();
 
         $rawItems = CrmNotification::where('user_id', $userId)
             ->orderBy('is_read', 'asc')
             ->orderBy('updated_at', 'desc')
-            ->limit(25)
+            ->orderBy('id', 'desc')
+            ->limit(50)
             ->get();
+
+        $rawItems = self::consolidateUnreadWhatsApp($rawItems)->take(25)->values();
 
         $leadIds = [];
         foreach ($rawItems as $item) {
@@ -189,10 +197,26 @@ class CrmNotificationController extends Controller
             ->first();
 
         if ($notification) {
+            $now = now();
             $notification->update([
                 'is_read' => true,
-                'read_at' => now(),
+                'read_at' => $now,
             ]);
+
+            if ($notification->type === 'whatsapp_received') {
+                $targetKey = CrmNotificationService::whatsappGroupKey($notification->redirect_url, $notification->title);
+
+                CrmNotification::where('user_id', $userId)
+                    ->where('type', 'whatsapp_received')
+                    ->where('is_read', false)
+                    ->where('id', '!=', $notification->id)
+                    ->get()
+                    ->filter(fn (CrmNotification $row) => CrmNotificationService::whatsappGroupKey($row->redirect_url, $row->title) === $targetKey)
+                    ->each(fn (CrmNotification $row) => $row->update([
+                        'is_read' => true,
+                        'read_at' => $now,
+                    ]));
+            }
         }
 
         return response()->json([
@@ -239,6 +263,43 @@ class CrmNotificationController extends Controller
             'success' => true,
             'message' => 'Read notifications cleared successfully.',
         ]);
+    }
+
+    /**
+     * Collapse multiple unread WhatsApp notifications from the same customer into one item with summed message_count.
+     *
+     * @param  \Illuminate\Support\Collection<int, CrmNotification>  $items
+     * @return \Illuminate\Support\Collection<int, CrmNotification>
+     */
+    public static function consolidateUnreadWhatsApp(\Illuminate\Support\Collection $items): \Illuminate\Support\Collection
+    {
+        $groupedWhatsApp = [];
+        $result = [];
+
+        foreach ($items as $item) {
+            if (! $item->is_read && $item->type === 'whatsapp_received') {
+                $key = CrmNotificationService::whatsappGroupKey($item->redirect_url, $item->title);
+                $count = (int) ($item->message_count ?: 1);
+
+                if (isset($groupedWhatsApp[$key])) {
+                    $primary = $groupedWhatsApp[$key];
+                    $primary->message_count = (int) ($primary->message_count ?: 1) + $count;
+
+                    continue;
+                }
+
+                $clone = clone $item;
+                $clone->message_count = $count;
+                $groupedWhatsApp[$key] = $clone;
+                $result[] = $clone;
+
+                continue;
+            }
+
+            $result[] = $item;
+        }
+
+        return collect($result);
     }
 
     /**

@@ -15,6 +15,22 @@ use Webkul\WhatsAppBroadcast\Models\WhatsAppTemplate;
 
 class DashboardMetricsService
 {
+    /** @var array<string, bool> */
+    protected array $tableExistsCache = [];
+
+    /** @var array<string, bool> */
+    protected array $columnExistsCache = [];
+
+    protected function hasTableCached(string $table): bool
+    {
+        return $this->tableExistsCache[$table] ??= Schema::hasTable($table);
+    }
+
+    protected function hasColumnCached(string $table, string $column): bool
+    {
+        return $this->columnExistsCache[$table.'.'.$column] ??= Schema::hasColumn($table, $column);
+    }
+
     /**
      * Gather WhatsApp & Broadcast KPIs for the requested range.
      *
@@ -55,7 +71,7 @@ class DashboardMetricsService
      */
     protected function getBroadcastSummary(?Carbon $startDate): array
     {
-        if (! Schema::hasTable('whatsapp_broadcast_campaigns')) {
+        if (! $this->hasTableCached('whatsapp_broadcast_campaigns')) {
             return [
                 'campaigns_count'  => 0,
                 'processing_count' => 0,
@@ -72,7 +88,7 @@ class DashboardMetricsService
             ];
         }
 
-        $hasRepliedCol = Schema::hasColumn('whatsapp_broadcast_campaigns', 'replied_count');
+        $hasRepliedCol = $this->hasColumnCached('whatsapp_broadcast_campaigns', 'replied_count');
         $repliedSelect = $hasRepliedCol
             ? 'COALESCE(SUM(replied_count), 0) as replied_count'
             : '0 as replied_count';
@@ -123,7 +139,7 @@ class DashboardMetricsService
      */
     protected function getChatAndEnquiryMetrics(?Carbon $startDate): array
     {
-        if (! Schema::hasTable('whatsapp_messages')) {
+        if (! $this->hasTableCached('whatsapp_messages')) {
             return [
                 'inbound_count'     => 0,
                 'outbound_count'    => 0,
@@ -231,24 +247,37 @@ class DashboardMetricsService
      */
     protected function lookupCustomerNamesByPeerKeys(array $peerKeys): array
     {
-        if (empty($peerKeys) || ! Schema::hasTable('customers')) {
+        $cleanKeys = array_values(array_unique(array_filter(array_map(
+            fn ($k) => preg_replace('/\D+/', '', (string) $k),
+            $peerKeys
+        ))));
+
+        if (empty($cleanKeys) || ! $this->hasTableCached('customers')) {
             return [];
         }
 
-        $customers = DB::table('customers')
-            ->select(['name', 'mobile_number'])
-            ->whereNotNull('mobile_number')
-            ->get();
-
         $map = [];
-        foreach ($customers as $customer) {
-            $digits = preg_replace('/\D+/', '', (string) $customer->mobile_number);
-            if ($digits === '') {
-                continue;
-            }
-            $key = substr($digits, -10);
-            if (in_array($key, $peerKeys, true) && ! isset($map[$key])) {
-                $map[$key] = (string) $customer->name;
+        foreach (array_chunk($cleanKeys, 500) as $chunk) {
+            $placeholders = implode(', ', array_fill(0, count($chunk), '?'));
+
+            $customers = DB::table('customers')
+                ->select(['name', 'mobile_number'])
+                ->whereNotNull('mobile_number')
+                ->whereRaw(
+                    "RIGHT(REPLACE(REPLACE(REPLACE(mobile_number, '+', ''), ' ', ''), '-', ''), 10) IN ({$placeholders})",
+                    $chunk
+                )
+                ->get();
+
+            foreach ($customers as $customer) {
+                $digits = preg_replace('/\D+/', '', (string) $customer->mobile_number);
+                if ($digits === '') {
+                    continue;
+                }
+                $key = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
+                if (! isset($map[$key])) {
+                    $map[$key] = (string) $customer->name;
+                }
             }
         }
 
@@ -260,7 +289,7 @@ class DashboardMetricsService
      */
     protected function getCustomerMetrics(?Carbon $startDate): array
     {
-        if (! Schema::hasTable('customers')) {
+        if (! $this->hasTableCached('customers')) {
             return [
                 'total_customers' => 0,
                 'new_customers'   => 0,
@@ -281,11 +310,11 @@ class DashboardMetricsService
      */
     protected function getRecentCampaigns(?Carbon $startDate): array
     {
-        if (! Schema::hasTable('whatsapp_broadcast_campaigns')) {
+        if (! $this->hasTableCached('whatsapp_broadcast_campaigns')) {
             return [];
         }
 
-        $hasRepliedCol = Schema::hasColumn('whatsapp_broadcast_campaigns', 'replied_count');
+        $hasRepliedCol = $this->hasColumnCached('whatsapp_broadcast_campaigns', 'replied_count');
 
         $query = WhatsAppBroadcastCampaign::query();
         if ($startDate) {
@@ -302,7 +331,7 @@ class DashboardMetricsService
 
         $templatesByExact = [];
         $templatesByName = [];
-        if (Schema::hasTable('whatsapp_templates')) {
+        if ($this->hasTableCached('whatsapp_templates')) {
             $templateNames = $campaigns->pluck('template_name')->filter()->unique()->values()->all();
             if (! empty($templateNames)) {
                 $templates = WhatsAppTemplate::whereIn('name', $templateNames)
@@ -318,7 +347,7 @@ class DashboardMetricsService
         }
 
         $creatorsById = [];
-        if (Schema::hasTable('users')) {
+        if ($this->hasTableCached('users')) {
             $creatorIds = $campaigns->pluck('created_by')->filter()->unique()->values()->all();
             if (! empty($creatorIds)) {
                 $creatorsById = DB::table('users')
@@ -329,12 +358,35 @@ class DashboardMetricsService
         }
 
         $audienceSamples = [];
-        if (Schema::hasTable('whatsapp_broadcast_logs')) {
+        if ($this->hasTableCached('whatsapp_broadcast_logs')) {
             $campaignIds = $campaigns->pluck('id')->all();
-            $logRows = WhatsAppBroadcastLog::query()
+
+            // Fetch only the first 2 log IDs per campaign instead of loading every campaign log into PHP.
+            $firstIds = DB::table('whatsapp_broadcast_logs')
                 ->whereIn('campaign_id', $campaignIds)
-                ->orderBy('id')
-                ->get(['campaign_id', 'customer_name', 'mobile_number']);
+                ->groupBy('campaign_id')
+                ->selectRaw('MIN(id) as min_id')
+                ->pluck('min_id')
+                ->all();
+
+            $secondIds = [];
+            if (! empty($firstIds)) {
+                $secondIds = DB::table('whatsapp_broadcast_logs')
+                    ->whereIn('campaign_id', $campaignIds)
+                    ->whereNotIn('id', $firstIds)
+                    ->groupBy('campaign_id')
+                    ->selectRaw('MIN(id) as min_id')
+                    ->pluck('min_id')
+                    ->all();
+            }
+
+            $sampleIds = array_values(array_unique(array_merge($firstIds, $secondIds)));
+            $logRows = ! empty($sampleIds)
+                ? WhatsAppBroadcastLog::query()
+                    ->whereIn('id', $sampleIds)
+                    ->orderBy('id')
+                    ->get(['campaign_id', 'customer_name', 'mobile_number'])
+                : collect();
 
             foreach ($logRows as $log) {
                 $cid = (int) $log->campaign_id;
@@ -419,7 +471,7 @@ class DashboardMetricsService
         int $limit = 200,
         int $offset = 0
     ): array {
-        if (! Schema::hasTable('whatsapp_broadcast_logs') || ! Schema::hasTable('whatsapp_broadcast_campaigns')) {
+        if (! $this->hasTableCached('whatsapp_broadcast_logs') || ! $this->hasTableCached('whatsapp_broadcast_campaigns')) {
             return [
                 'metric'        => $metric,
                 'campaign_id'   => $campaignId,
@@ -435,8 +487,8 @@ class DashboardMetricsService
             $campaignName = WhatsAppBroadcastCampaign::where('id', $campaignId)->value('name');
         }
 
-        $hasRepliedAt = Schema::hasColumn('whatsapp_broadcast_logs', 'replied_at');
-        $hasReplyMsgId = Schema::hasColumn('whatsapp_broadcast_logs', 'reply_message_id');
+        $hasRepliedAt = $this->hasColumnCached('whatsapp_broadcast_logs', 'replied_at');
+        $hasReplyMsgId = $this->hasColumnCached('whatsapp_broadcast_logs', 'reply_message_id');
 
         if ($metric === 'replied' && ! $hasRepliedAt) {
             return [
@@ -530,7 +582,7 @@ class DashboardMetricsService
 
         // Fetch reply message snippets when viewing Broadcast Replies.
         $replyMessages = [];
-        if ($metric === 'replied' && $hasReplyMsgId && Schema::hasTable('whatsapp_messages')) {
+        if ($metric === 'replied' && $hasReplyMsgId && $this->hasTableCached('whatsapp_messages')) {
             $replyRefIds = $rows->pluck('reply_message_id')->filter()->unique()->values()->all();
             if (! empty($replyRefIds)) {
                 $numericIds = array_values(array_filter($replyRefIds, fn ($v) => ctype_digit((string) $v)));

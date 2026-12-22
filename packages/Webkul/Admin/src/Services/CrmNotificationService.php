@@ -14,6 +14,48 @@ use Webkul\WhatsApp\Models\WhatsAppMessage;
 class CrmNotificationService
 {
     /**
+     * Extract normalized 10-digit WhatsApp phone key from a notification redirect URL.
+     */
+    public static function extractWhatsAppPhoneKey(?string $redirectUrl): ?string
+    {
+        if (! $redirectUrl) {
+            return null;
+        }
+
+        $query = parse_url($redirectUrl, PHP_URL_QUERY);
+        if (! $query) {
+            return null;
+        }
+
+        parse_str($query, $params);
+        $rawPhone = isset($params['phone']) ? (string) $params['phone'] : '';
+        $digits = preg_replace('/\D+/', '', $rawPhone);
+
+        if ($digits === '') {
+            return null;
+        }
+
+        return strlen($digits) >= 10 ? substr($digits, -10) : $digits;
+    }
+
+    /**
+     * Build a stable grouping key for WhatsApp notifications per customer.
+     */
+    public static function whatsappGroupKey(?string $redirectUrl, ?string $title = null): string
+    {
+        $phoneKey = self::extractWhatsAppPhoneKey($redirectUrl);
+        if ($phoneKey !== null) {
+            return 'phone:'.$phoneKey;
+        }
+
+        if ($redirectUrl) {
+            return 'url:'.$redirectUrl;
+        }
+
+        return 'title:'.strtolower(trim((string) $title));
+    }
+
+    /**
      * Store or update a notification (with de-duplication: only 1 unread notification per lead/record).
      */
     protected static function pushNotification(
@@ -35,17 +77,31 @@ class CrmNotificationService
         }
 
         $existing = null;
+        $matching = collect();
+        $extraDuplicateIds = [];
 
-        if ($relatedType && $relatedId) {
+        if ($type === 'whatsapp_received') {
+            $targetKey = self::whatsappGroupKey($redirectUrl, $title);
+
+            $candidates = CrmNotification::where('user_id', $userId)
+                ->where('type', 'whatsapp_received')
+                ->where('is_read', false)
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->get();
+
+            $matching = $candidates
+                ->filter(fn (CrmNotification $row) => self::whatsappGroupKey($row->redirect_url, $row->title) === $targetKey)
+                ->values();
+
+            if ($matching->isNotEmpty()) {
+                $existing = $matching->first();
+                $extraDuplicateIds = $matching->slice(1)->pluck('id')->all();
+            }
+        } elseif ($relatedType && $relatedId) {
             $existing = CrmNotification::where('user_id', $userId)
                 ->where('related_type', $relatedType)
                 ->where('related_id', $relatedId)
-                ->where('is_read', false)
-                ->first();
-        } elseif ($type === 'whatsapp_received' && $redirectUrl) {
-            $existing = CrmNotification::where('user_id', $userId)
-                ->where('type', $type)
-                ->where('redirect_url', $redirectUrl)
                 ->where('is_read', false)
                 ->first();
         } else {
@@ -58,7 +114,11 @@ class CrmNotificationService
 
         // If an unread notification already exists for this user and lead/sender, increment count and bump to top
         if ($existing) {
-            $count = ((int) ($existing->message_count ?: 1)) + 1;
+            $existingCount = $matching->isNotEmpty()
+                ? $matching->sum(fn (CrmNotification $row) => (int) ($row->message_count ?: 1))
+                : (int) ($existing->message_count ?: 1);
+
+            $count = $existingCount + 1;
 
             $existing->type = $type;
             $existing->title = $title;
@@ -73,6 +133,10 @@ class CrmNotificationService
             $existing->created_at = now();
             $existing->updated_at = now();
             $existing->save();
+
+            if (! empty($extraDuplicateIds)) {
+                CrmNotification::whereIn('id', $extraDuplicateIds)->delete();
+            }
 
             return;
         }
