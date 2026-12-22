@@ -6,11 +6,11 @@ return [
     ],
 
     'acl' => [
-        'title' => 'Engage Dashboard',
+        'title' => 'Customer Engagement Dashboard',
     ],
 
     'index' => [
-        'title'    => 'Engage Dashboard',
+        'title'    => 'Customer Engagement Dashboard',
         'refresh'  => 'Refresh',
         'ranges'   => [
             'today' => 'Today',
