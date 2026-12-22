@@ -20,21 +20,27 @@
 
     @isset($header)
         <template v-slot:header="{ toggle, isOpen }">
-            <div {{ $header->attributes->merge(['class' => 'flex items-center justify-between gap-2.5 border-b px-4 py-3 dark:border-gray-800']) }}>
+            <div {{ $header->attributes->merge(['class' => 'attio-modal-header dark:border-gray-800']) }}>
                 {{ $header }}
 
-                <span
-                    class="icon-cross-large cursor-pointer text-3xl hover:rounded-md hover:bg-gray-100 dark:hover:bg-gray-950"
+                <button
+                    type="button"
+                    class="attio-icon-btn"
                     @click="toggle"
+                    aria-label="Close modal"
                 >
-                </span>
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="m6 6 12 12"></path>
+                    </svg>
+                </button>
             </div>
         </template>
     @endisset
 
     @isset($content)
         <template v-slot:content>
-            <div {{ $content->attributes->merge(['class' => 'border-b px-4 py-2.5 dark:border-gray-800']) }}>
+            <div {{ $content->attributes->merge(['class' => 'attio-modal-body dark:border-gray-800']) }}>
                 {{ $content }}
             </div>
         </template>
@@ -42,7 +48,7 @@
 
     @isset($footer)
         <template v-slot:footer>
-            <div {{ $content->attributes->merge(['class' => 'flex justify-end px-4 py-2.5']) }}>
+            <div {{ $footer->attributes->merge(['class' => 'attio-modal-footer dark:border-gray-800']) }}>
                 {{ $footer }}
             </div>
         </template>
@@ -71,7 +77,7 @@
                 leave-to-class="opacity-0"
             >
                 <div
-                    class="fixed inset-0 z-[10002] bg-gray-500 bg-opacity-50 transition-opacity cursor-pointer"
+                    class="attio-modal-overlay fixed inset-0 z-[10002] transition-opacity cursor-pointer"
                     v-show="isOpen"
                     @click="handleOutsideClick"
                 ></div>
@@ -94,7 +100,7 @@
                 >
                     <div class="flex min-h-full items-center justify-center max-md:p-4" @click.self="handleOutsideClick">
                         <div
-                            class="box-shadow z-[999] w-full overflow-hidden rounded-lg bg-white dark:bg-gray-900 sm:absolute"
+                            class="attio-modal-card z-[999] w-full overflow-hidden bg-white dark:bg-gray-900 sm:absolute"
                             :class="[finalPositionClass, sizeClass]"
                             :style="size === 'extra-large' ? 'max-width: 1200px; width: 95vw;' : ''"
                             @click.stop

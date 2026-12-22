@@ -253,7 +253,7 @@ class PersonDataGrid extends DataGrid
 
         $this->addColumn([
             'index' => 'assigned_partner',
-            'label' => 'Auura Agent',
+            'label' => 'Sales Agent',
             'type' => 'string',
             'searchable' => true,
             'sortable' => true,
@@ -436,7 +436,7 @@ class PersonDataGrid extends DataGrid
 
             if (! empty($userOptions)) {
                 $this->addMassAction([
-                    'title' => 'Assign Auura Agent',
+                    'title' => 'Assign Sales Agent',
                     'method' => 'POST',
                     'url' => route('admin.contacts.persons.mass_assign'),
                     'options' => $userOptions,

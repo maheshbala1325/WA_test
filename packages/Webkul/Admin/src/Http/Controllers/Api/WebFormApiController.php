@@ -7,22 +7,17 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Webkul\Activity\Models\Activity;
 use Webkul\Activity\Repositories\ActivityRepository;
 use Webkul\Admin\Services\CrmNotificationService;
 use Webkul\Attribute\Models\AttributeOption;
 use Webkul\Contact\Repositories\PersonRepository;
-use Webkul\Lead\Models\AuuraEnquiryScheme;
 use Webkul\Lead\Models\Stage;
 use Webkul\Lead\Repositories\LeadRepository;
 use Webkul\Lead\Repositories\PipelineRepository;
 use Webkul\Lead\Repositories\SourceRepository;
 use Webkul\Lead\Repositories\TypeRepository;
-use Webkul\Lead\Services\AuuraCustomerService;
-use Webkul\Product\Services\AuuraSchemeService;
 
 class WebFormApiController extends Controller
 {
@@ -64,92 +59,6 @@ class WebFormApiController extends Controller
         $amount = (float) ($request->input('amount') ?? $request->input('lead_value', 0));
         $rawService = trim((string) $request->input('service', ''));
         $rawPipeline = trim((string) ($request->input('pipeline') ?? $request->input('lead_pipeline_id', '')));
-
-        // Scheme parameters from Auura App (supports schemeId or scheme_id)
-        $rawSchemeId = trim((string) ($request->input('schemeId') ?? $request->input('scheme_id') ?? $request->input('scheme', '')));
-        $inputSchemeName = trim((string) ($request->input('schemeName') ?? $request->input('scheme_name', '')));
-        $inputPartnerName = trim((string) ($request->input('partnerName') ?? $request->input('partner_name', '')));
-        $inputChitValue = $request->input('chitValue') !== null
-            ? (float) $request->input('chitValue')
-            : ($request->input('chit_value') !== null ? (float) $request->input('chit_value') : null);
-        $plan = trim((string) ($request->input('plan') ?? $request->input('chit_plan', '')));
-
-        // Automatically resolve scheme metadata from products if scheme_id is provided
-        $resolvedSchemeName = $inputSchemeName;
-        $resolvedPartnerName = $inputPartnerName;
-        $resolvedChitValue = $inputChitValue ?? ($amount > 0 ? $amount : null);
-
-        if (! empty($rawSchemeId)) {
-            $product = DB::table('products')->where('auura_scheme_id', $rawSchemeId)->first();
-            if (! $product && ! empty($inputSchemeName)) {
-                $product = DB::table('products')->where('name', $inputSchemeName)->first();
-            }
-
-            if ($product) {
-                // Check scheme lifecycle eligibility
-                if ((isset($product->status) && in_array(strtoupper($product->status), ['INACTIVE', 'CLOSED', 'EXPIRED', 'TERMINATED'], true))
-                    || (isset($product->is_active) && ! $product->is_active)
-                    || (isset($product->description) && str_contains(strtoupper($product->description), '[INACTIVE]'))
-                ) {
-                    return response()->json([
-                        'success' => false,
-                        'message' => "The selected scheme '{$rawSchemeId}' is no longer eligible for new enquiries.",
-                        'errors' => [
-                            'schemeId' => ["The selected scheme '{$rawSchemeId}' is no longer eligible for new enquiries."],
-                        ],
-                    ], 422);
-                }
-
-                $resolvedSchemeName = $resolvedSchemeName ?: $product->name;
-                $resolvedPartnerName = $resolvedPartnerName ?: $product->partner_name;
-                $resolvedChitValue = $resolvedChitValue ?: (float) ($product->chit_value ?? $product->price);
-            } else {
-                // Fetch directly from Auura Hasura GraphQL via AuuraSchemeService
-                try {
-                    $schemeService = app(AuuraSchemeService::class);
-                    $schemeData = $schemeService->getSchemeFullDetails($rawSchemeId);
-
-                    if ($schemeData) {
-                        if (isset($schemeData['status']) && in_array(strtoupper($schemeData['status']), ['INACTIVE', 'CLOSED', 'EXPIRED', 'TERMINATED'], true)) {
-                            return response()->json([
-                                'success' => false,
-                                'message' => "The selected scheme '{$rawSchemeId}' is {$schemeData['status']} and no longer eligible for new enquiries.",
-                                'errors' => [
-                                    'schemeId' => ["The selected scheme '{$rawSchemeId}' is no longer eligible for new enquiries."],
-                                ],
-                            ], 422);
-                        }
-                        $resolvedSchemeName = $resolvedSchemeName ?: ($schemeData['name'] ?? null);
-                        $resolvedPartnerName = $resolvedPartnerName ?: ($schemeData['partner']['organization']['name'] ?? null);
-                        $resolvedChitValue = $resolvedChitValue ?: (isset($schemeData['total_chit_value']) ? (float) $schemeData['total_chit_value'] : null);
-
-                        // Cache in products table for fast lookups
-                        DB::table('products')->updateOrInsert(
-                            ['auura_scheme_id' => $rawSchemeId],
-                            [
-                                'name' => $resolvedSchemeName,
-                                'partner_name' => $resolvedPartnerName,
-                                'chit_value' => $resolvedChitValue,
-                                'price' => $resolvedChitValue ?? 0,
-                                'chit_type' => $schemeData['chit_type'] ?? null,
-                                'auction_method' => $schemeData['auction_type'] ?? null,
-                                'start_date' => ! empty($schemeData['start_date']) ? date('Y-m-d', strtotime($schemeData['start_date'])) : null,
-                                'max_ceiling_value' => (! empty($schemeData['partner']['chit_max']) && is_numeric($schemeData['partner']['chit_max']) && (float) $schemeData['partner']['chit_max'] > 0) ? (float) $schemeData['partner']['chit_max'] : null,
-                                'min_ceiling_value' => (! empty($schemeData['partner']['chit_min']) && is_numeric($schemeData['partner']['chit_min']) && (float) $schemeData['partner']['chit_min'] > 0) ? (float) $schemeData['partner']['chit_min'] : null,
-                                'updated_at' => now(),
-                                'created_at' => now(),
-                            ]
-                        );
-                    }
-                } catch (\Throwable $e) {
-                    Log::warning('[WebFormApiController] Could not fetch scheme details via GraphQL for '.$rawSchemeId.': '.$e->getMessage());
-                }
-            }
-
-            if ($resolvedChitValue && $amount == 0) {
-                $amount = $resolvedChitValue;
-            }
-        }
 
         if (empty($phone10) && empty($email)) {
             return response()->json([
@@ -211,25 +120,9 @@ class WebFormApiController extends Controller
             }
         }
 
-        // If pipeline still not resolved, infer from schemeId (schemes belong to Chits)
-        if (! $pipeline && ! empty($rawSchemeId)) {
-            $pipeline = $this->pipelineRepository->getModel()->where('name', 'Chits')->first();
-        }
-
         // Fallback to Default Pipeline
         if (! $pipeline) {
             $pipeline = $this->pipelineRepository->getDefaultPipeline();
-        }
-
-        // Enforce that schemeId is strictly mandatory for Chits pipeline
-        if ($pipeline && str_contains(strtolower($pipeline->name), 'chit') && empty($rawSchemeId)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'The schemeId field is mandatory for Chits pipeline enquiries.',
-                'errors' => [
-                    'schemeId' => ['The schemeId field is mandatory for Chits pipeline enquiries.'],
-                ],
-            ], 422);
         }
 
         // Enforce that email is strictly mandatory for Partner pipeline
@@ -260,58 +153,22 @@ class WebFormApiController extends Controller
             ?? ($isPartnerPipe ? ($this->typeRepository->findOneByField('name', 'Partner') ?? $this->typeRepository->find(1)) : ($this->typeRepository->findOneByField('name', 'Customer') ?? $this->typeRepository->find(2)))
             ?? $this->typeRepository->first();
 
-        // Title resolution: Generate meaningful content describing the enquiry instead of redundant "Auura App - Name - Pipeline"
+        // Title resolution: Generate meaningful content describing the enquiry
         $title = trim((string) $request->input('title', ''));
         if (empty($title)) {
             $titleParts = [];
 
-            // If pipeline is Loans or Insurance, prioritize the loan/insurance service in title
-            if ($pipeline && ! str_contains(strtolower($pipeline->name), 'chit')) {
-                if (! empty($rawService)) {
-                    $titleParts[] = "{$rawService} Enquiry";
-                } else {
-                    $titleParts[] = "{$pipeline->name} Enquiry";
-                }
-                if ($amount > 0) {
-                    $titleParts[] = '(₹'.number_format($amount).')';
-                }
-            } else {
-                // 1. Chit Scheme enquiry
-                if (! empty($resolvedSchemeName)) {
-                    $titleParts[] = $resolvedSchemeName;
-                    if (! empty($rawSchemeId) && $rawSchemeId !== $resolvedSchemeName) {
-                        $titleParts[] = "({$rawSchemeId})";
-                    }
-                } elseif (! empty($rawSchemeId)) {
-                    $titleParts[] = "Scheme {$rawSchemeId}";
-                }
-
-                if (! empty($plan)) {
-                    $titleParts[] = "• {$plan} Plan";
-                }
-
-                if ($amount > 0) {
-                    $titleParts[] = '(₹'.number_format($amount).')';
-                }
-            }
-
-            // 2. Service enquiry (Loans / Insurance / etc.)
-            if (empty($titleParts) && ! empty($rawService)) {
+            if (! empty($rawService)) {
                 $titleParts[] = "{$rawService} Enquiry";
                 if ($amount > 0) {
                     $titleParts[] = '(₹'.number_format($amount).')';
                 }
-            }
-
-            // 3. Fallback: message or pipeline enquiry
-            if (empty($titleParts)) {
-                if (! empty($message)) {
-                    $titleParts[] = Str::limit($message, 50);
-                } elseif ($pipeline) {
-                    $titleParts[] = "{$pipeline->name} Enquiry";
-                } else {
-                    $titleParts[] = 'Customer Enquiry';
-                }
+            } elseif (! empty($message)) {
+                $titleParts[] = Str::limit($message, 50);
+            } elseif ($pipeline) {
+                $titleParts[] = "{$pipeline->name} Enquiry";
+            } else {
+                $titleParts[] = 'Customer Enquiry';
             }
 
             $title = implode(' ', $titleParts);
@@ -437,8 +294,8 @@ class WebFormApiController extends Controller
                     $lead->save();
                 }
 
-                // If lead previously had a generic or redundant title (like "Auura App - Name - Pipeline"), update to meaningful enquiry content
-                if (str_starts_with($lead->title ?? '', 'Auura App -') || str_starts_with($lead->title ?? '', 'Lead -') || str_contains($lead->title ?? '', " - {$person->name} - ")) {
+                // If lead previously had a generic or redundant title, update to meaningful enquiry content
+                if (str_starts_with($lead->title ?? '', 'Lead -') || str_contains($lead->title ?? '', " - {$person->name} - ")) {
                     $lead->title = $title;
                     $lead->save();
                 }
@@ -491,40 +348,15 @@ class WebFormApiController extends Controller
             $isNewLead = true;
         }
 
-        // 6. Record Scheme or Service Enquiry & Activity Note under Lead
-        $enquiryScheme = null;
-        $shouldRecordEnquiry = ! empty($rawSchemeId)
-            || ! empty($resolvedSchemeName)
-            || ! empty($rawService)
-            || ($sourceName === 'Auura App')
-            || ! $isNewLead;
-
-        if ($lead && $shouldRecordEnquiry) {
-            $serviceNameVal = $rawService ?: ($pipeline ? "{$pipeline->name} Enquiry" : 'General Enquiry');
-
-            $enquiryScheme = AuuraEnquiryScheme::create([
-                'lead_id' => $lead->id,
-                'person_id' => $person?->id,
-                'scheme_id' => ! empty($rawSchemeId) ? $rawSchemeId : null,
-                'service_name' => ! empty($rawSchemeId) ? ($rawService ?: null) : $serviceNameVal,
-                'plan' => ! empty($plan) ? $plan : null,
-                'status' => 'New',
-                'notes' => ! empty($message) ? $message : null,
-            ]);
-        }
-
+        // 6. Record Activity Note under Lead
         if ($lead) {
             $activityTitle = $isNewLead
-                ? "📱 Auura App Lead Submission: {$title}"
-                : ($enquiryScheme
-                    ? '📱 New Auura App Enquiry: '.($enquiryScheme->scheme_name ?: $title)
-                    : "📱 New Auura App Inquiry: {$title}");
+                ? "Web Form Lead Submission: {$title}"
+                : "New Enquiry: {$title}";
 
             $activityComment = ! empty($message)
                 ? $message
-                : ($enquiryScheme
-                    ? "Enquiry for '{$enquiryScheme->scheme_name}' submitted from Auura App."
-                    : 'Lead submitted from Auura App.');
+                : "Lead submitted via {$sourceName}.";
 
             $activity = $this->activityRepository->create([
                 'title' => $activityTitle,
@@ -549,62 +381,38 @@ class WebFormApiController extends Controller
         }
 
         if (! $isNewLead) {
-            // Trigger CRM in-app notification for repeat/subsequent enquiry on existing lead
             if ($lead) {
-                if ($enquiryScheme) {
-                    CrmNotificationService::notifyLeadEnquiryReceived($lead, $enquiryScheme, $sourceName, $message);
-                } else {
-                    CrmNotificationService::notifyLeadCreated($lead, $sourceName);
-                }
+                CrmNotificationService::notifyLeadCreated($lead, $sourceName);
             }
 
-            // Return 200 OK with enquiry details linked to existing active lead
-            $resp = [
+            return response()->json([
                 'success' => true,
                 'is_new_lead' => false,
                 'lead_id' => $lead?->id,
-                'enquiry_id' => $enquiryScheme?->id,
                 'person_id' => $person?->id,
                 'person_name' => $person?->name,
                 'pipeline_id' => $lead?->lead_pipeline_id ?? $pipeline?->id,
                 'pipeline_name' => $lead?->pipeline?->name ?? $pipeline?->name,
                 'stage_name' => $lead?->stage?->name ?? 'New',
-                'service' => $rawService ?: ($enquiryScheme?->scheme_name ?: ($pipeline ? "{$pipeline->name} Enquiry" : 'General Enquiry')),
-                'enquiry_status' => $enquiryScheme?->status ?? 'New',
+                'service' => $rawService ?: ($pipeline ? "{$pipeline->name} Enquiry" : 'General Enquiry'),
                 'message' => 'Enquiry successfully recorded and linked to existing active lead.',
-            ];
-
-            if (! empty($enquiryScheme?->scheme_id)) {
-                $resp['schemeId'] = $enquiryScheme->scheme_id;
-                $resp['scheme_name'] = $enquiryScheme->scheme_name;
-            }
-
-            return response()->json($resp, 200);
+            ], 200);
         }
 
-        $resp = [
+        return response()->json([
             'success' => true,
             'is_new_lead' => true,
             'lead_id' => $lead?->id,
-            'enquiry_id' => $enquiryScheme?->id,
             'person_id' => $person?->id,
             'person_name' => $person?->name,
             'lead_type' => $type?->name ?? 'Customer',
             'pipeline_id' => $pipeline?->id,
             'pipeline_name' => $pipeline?->name,
             'stage_name' => $stage?->name ?? 'New',
-            'service' => $rawService ?: ($enquiryScheme?->scheme_name ?: ($pipeline ? "{$pipeline->name} Enquiry" : 'General Enquiry')),
-            'enquiry_status' => $enquiryScheme?->status ?? 'New',
+            'service' => $rawService ?: ($pipeline ? "{$pipeline->name} Enquiry" : 'General Enquiry'),
             'source' => $source?->name ?? 'Web Form',
             'message' => 'New lead created successfully.',
-        ];
-
-        if (! empty($enquiryScheme?->scheme_id)) {
-            $resp['schemeId'] = $enquiryScheme->scheme_id;
-            $resp['scheme_name'] = $enquiryScheme->scheme_name;
-        }
-
-        return response()->json($resp, 201);
+        ], 201);
     }
 
     /**
@@ -619,153 +427,5 @@ class WebFormApiController extends Controller
             ->first();
 
         return $opt?->id;
-    }
-
-    /**
-     * Trigger fallback sync of Auura assigned schemes for a lead or customer.
-     */
-    public function syncAuuraSchemes(Request $request): JsonResponse
-    {
-        $leadId = $request->input('lead_id');
-        $customerId = $request->input('customer_id');
-        $phone = $request->input('phone');
-
-        $lead = null;
-
-        if ($leadId) {
-            $lead = $this->leadRepository->find($leadId);
-        } elseif ($customerId) {
-            // Find lead by Auura customer ID recorded in activities
-            $activity = Activity::whereIn('title', ['Auura Migration Completed', 'Auura Migration Reused'])
-                ->where('comment', 'like', "%{$customerId}%")
-                ->latest('id')
-                ->first();
-
-            if ($activity) {
-                $lead = $activity->leads()->latest('leads.id')->first();
-            }
-        } elseif ($phone) {
-            $cleanPhone = preg_replace('/\D/', '', (string) $phone);
-            $phone10 = strlen($cleanPhone) >= 10 ? substr($cleanPhone, -10) : $cleanPhone;
-
-            $person = $this->personRepository->getModel()
-                ->where('contact_numbers', 'like', "%{$phone10}%")
-                ->first();
-
-            if ($person) {
-                $lead = $person->leads()->latest('leads.id')->first();
-            }
-        }
-
-        if (! $lead) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Lead not found for the provided parameters.',
-            ], 404);
-        }
-
-        $service = app(AuuraCustomerService::class);
-        $synced = $service->syncCustomerSchemesFromAuura($lead);
-        $lead->refresh();
-        $lead->load(['products.product', 'stage', 'pipeline']);
-
-        return response()->json([
-            'success' => true,
-            'lead_id' => $lead->id,
-            'title' => $lead->title,
-            'stage' => $lead->stage?->name,
-            'stage_code' => $lead->stage?->code,
-            'lead_value' => (float) $lead->lead_value,
-            'schemes_synced' => $synced,
-            'assigned_schemes' => $lead->products->map(fn ($p) => [
-                'name' => $p->product?->name,
-                'auura_scheme_id' => $p->product?->auura_scheme_id,
-                'auura_assignment_id' => $p->auura_assignment_id,
-                'price' => (float) $p->price,
-            ]),
-            'message' => $synced ? 'Schemes synced successfully and lead updated to Won stage.' : 'No new assigned schemes to sync or lead already up-to-date.',
-        ]);
-    }
-
-    /**
-     * Fetch customer scheme enquiries for Auura Mobile / Web App.
-     */
-    public function getEnquiries(Request $request): JsonResponse
-    {
-        $phone = $request->query('phone');
-        $customerId = $request->query('customer_id') ?? $request->query('customerId');
-        $enquiryId = $request->query('enquiry_id') ?? $request->query('enquiryId');
-        $leadId = $request->query('lead_id') ?? $request->query('leadId');
-        $schemeId = $request->query('schemeId') ?? $request->query('scheme_id');
-
-        $query = AuuraEnquiryScheme::query()
-            ->with(['lead.pipeline', 'lead.stage', 'person']);
-
-        if (! empty($enquiryId)) {
-            $query->where('id', $enquiryId);
-        } elseif (! empty($leadId)) {
-            $query->where('lead_id', $leadId);
-        } elseif (! empty($schemeId)) {
-            $query->where('scheme_id', $schemeId);
-        } elseif (! empty($phone)) {
-            $cleanPhone = preg_replace('/\D/', '', (string) $phone);
-            $phone10 = strlen($cleanPhone) >= 10 ? substr($cleanPhone, -10) : $cleanPhone;
-
-            $query->whereHas('person', function ($q) use ($phone10) {
-                $q->where('contact_numbers', 'like', "%{$phone10}%");
-            });
-        } elseif (! empty($customerId)) {
-            $activity = Activity::whereIn('title', ['Auura Migration Completed', 'Auura Migration Reused'])
-                ->where('comment', 'like', "%{$customerId}%")
-                ->latest('id')
-                ->first();
-
-            $linkedLeadId = $activity?->leads()->latest('leads.id')->value('leads.id');
-
-            if ($linkedLeadId) {
-                $query->where('lead_id', $linkedLeadId);
-            } else {
-                return response()->json([
-                    'success' => true,
-                    'count' => 0,
-                    'data' => [],
-                ]);
-            }
-        } else {
-            return response()->json([
-                'success' => false,
-                'message' => 'Please provide phone, customer_id, lead_id, enquiry_id, or schemeId.',
-            ], 400);
-        }
-
-        $enquiries = $query->orderBy('id', 'desc')->get();
-
-        return response()->json([
-            'success' => true,
-            'count' => $enquiries->count(),
-            'data' => $enquiries->map(function ($item) {
-                $enq = [
-                    'enquiry_id' => $item->id,
-                    'lead_id' => $item->lead_id,
-                    'person_id' => $item->person_id,
-                    'pipeline' => $item->lead?->pipeline?->name,
-                    'service' => $item->scheme_name,
-                    'status' => $item->status,
-                    'notes' => $item->notes,
-                    'enquired_at' => $item->created_at?->format('Y-m-d H:i:s'),
-                    'last_updated' => $item->updated_at?->format('Y-m-d H:i:s'),
-                ];
-
-                if (! empty($item->scheme_id)) {
-                    $enq['schemeId'] = $item->scheme_id;
-                    $enq['scheme_name'] = $item->scheme_name;
-                    $enq['partner_name'] = $item->partner_name;
-                    $enq['chit_value'] = $item->chit_value !== null ? (float) $item->chit_value : null;
-                    $enq['plan'] = $item->plan;
-                }
-
-                return $enq;
-            }),
-        ]);
     }
 }

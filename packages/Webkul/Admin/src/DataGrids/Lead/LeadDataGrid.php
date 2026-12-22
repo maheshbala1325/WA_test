@@ -543,7 +543,7 @@ class LeadDataGrid extends DataGrid
 
         $this->addColumn([
             'index' => 'sales_person',
-            'label' => 'Auura Agent',
+            'label' => 'Sales Agent',
             'type' => 'string',
             'searchable' => true,
             'sortable' => true,
@@ -621,7 +621,7 @@ class LeadDataGrid extends DataGrid
             'monthly_income_range' => ['label' => 'Monthly Income', 'type' => 'string', 'filterable' => true],
             'first_call_date' => ['label' => 'First Call Date', 'type' => 'date', 'filterable' => true, 'filterable_type' => 'date_range'],
             'last_call_date' => ['label' => 'Last Call Date', 'type' => 'date', 'filterable' => true, 'filterable_type' => 'date_range'],
-            'primary_service_interest' => ['label' => 'Auura Services', 'type' => 'string', 'filterable' => true],
+            'primary_service_interest' => ['label' => 'Service Interest', 'type' => 'string', 'filterable' => true],
 
             // Chit Details
             'chit_type' => ['label' => 'Chit Type', 'type' => 'string', 'filterable' => true],

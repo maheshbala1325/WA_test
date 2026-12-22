@@ -7,45 +7,45 @@
     <x-admin::breadcrumbs name="settings" />
 
     <!-- Heading of the page -->
-    <div class="mb-7 flex items-center justify-between">
-        <p class="py-3 text-xl font-bold text-gray-800 dark:text-white">
+    <div class="mb-5 flex items-center justify-between">
+        <h1 class="attio-page-title">
             @lang('admin::app.settings.title')
-        </p>
+        </h1>
     </div>
 
     <!-- Page Content -->
-    <div class="grid gap-y-8">
+    <div class="grid gap-y-6">
         @foreach (menu()->getAdminMenuByKey('settings')->getChildren() as $setting)
             <div>
-                <div class="grid gap-1">
+                <div class="grid gap-0.5">
                     <!-- Title of the Main Card -->
-                    <p class="font-semibold text-gray-600 dark:text-gray-300">
+                    <p class="text-sm font-semibold text-gray-900 dark:text-white">
                         {{ $setting->getName() }}
                     </p>
 
                     <!-- Info of the Main Card -->
-                    <p class="text-gray-600 dark:text-gray-300">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
                         {{ $setting->getInfo() }}
                     </p>
                 </div>
-            
-                <div class="box-shadow max-1580:grid-cols-3 mt-2 grid grid-cols-4 flex-wrap justify-between gap-x-12 gap-y-6 rounded bg-white p-4 dark:bg-gray-900 max-xl:grid-cols-2 max-lg:gap-y-4 max-sm:grid-cols-1">
+
+                <div class="attio-grid-card max-1580:grid-cols-3 mt-2.5 grid grid-cols-4 flex-wrap justify-between gap-4 p-4 max-xl:grid-cols-2 max-sm:grid-cols-1">
                     <!-- Menus cards -->
                     @foreach ($setting->getChildren() as $key => $child)
-                        <a 
-                            class="flex max-w-[360px] items-center gap-2 rounded-lg p-2 transition-all hover:bg-gray-100 dark:hover:bg-gray-950"
+                        <a
+                            class="flex items-center gap-3 rounded-lg p-2.5 transition-colors hover:bg-gray-50 dark:hover:bg-gray-950"
                             href="{{ $child->getUrl() }}"
                         >
-                            <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-800">
-                                <i class="{{ $child->getIcon() }} text-3xl"></i>
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-600 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-300">
+                                <i class="{{ $child->getIcon() }} text-xl"></i>
                             </div>
 
-                            <div class="grid">
-                                <p class="mb-1.5 text-base font-semibold text-gray-800 dark:text-white">
+                            <div class="grid min-w-0">
+                                <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
                                     {{ $child->getName() }}
                                 </p>
-                                
-                                <p class="text-xs text-gray-600 dark:text-gray-300">
+
+                                <p class="truncate text-xs text-gray-500 dark:text-gray-400">
                                     {{ $child->getInfo() }}
                                 </p>
                             </div>

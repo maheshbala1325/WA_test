@@ -17,19 +17,19 @@
         enctype="multipart/form-data"
     >
         <!-- Save Inventory -->
-        <div class="mt-3.5 flex items-center justify-between gap-4 max-sm:flex-wrap">
-            <p class="text-xl font-bold text-gray-800 dark:text-white">
+        <div class="mt-2 flex items-center justify-between gap-4 max-sm:flex-wrap">
+            <h1 class="attio-page-title">
                 {{ $name }}
-            </p>
+            </h1>
 
             <!-- Save Inventory -->
-            <div class="flex items-center gap-x-2.5">
+            <div class="flex items-center gap-2">
                 {!! view_render_event('admin.configuration.edit.back_button.before') !!}
 
                 <!-- Back Button -->
                 <a
                     href="{{ route('admin.configuration.index') }}"
-                    class="transparent-button hover:bg-gray-200 dark:text-white dark:hover:bg-gray-800"
+                    class="attio-btn-outline"
                 >
                     @lang('admin::app.configuration.index.back')
                 </a>
@@ -40,7 +40,7 @@
 
                 <button
                     type="submit"
-                    class="primary-button"
+                    class="attio-btn-primary"
                 >
                     @lang('admin::app.configuration.index.save-btn')
                 </button>
@@ -61,7 +61,7 @@
                     </p>
                 </div>
 
-                <div class="box-shadow rounded bg-white p-4 dark:bg-gray-900">
+                <div class="attio-grid-card attio-form-card p-5">
                     {!! view_render_event('admin.configuration.edit.form_controls.before') !!}
 
                     @foreach ($child->getFields() as $field)

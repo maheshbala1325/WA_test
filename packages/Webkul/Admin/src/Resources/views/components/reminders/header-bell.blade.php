@@ -4,15 +4,14 @@
 @pushOnce('scripts')
     <script type="text/x-template" id="v-reminder-header-bell-template">
         <div class="relative">
-            <!-- Follow-up Clock Trigger Button with Counter Badge Matching Figma Design -->
-            <button 
-                type="button" 
+            <!-- Follow-up Clock Trigger Button -->
+            <button
+                type="button"
                 @click="toggleDropdown"
-                style="position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9999px;"
-                class="text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all focus:outline-none cursor-pointer"
+                class="attio-icon-btn focus:outline-none"
                 title="Follow-up Reminders"
             >
-                <svg class="w-5 h-5 text-gray-800 dark:text-gray-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10"></circle>
                     <polyline points="12 6 12 12 16 14"></polyline>
                 </svg>

@@ -11,7 +11,7 @@ return new class extends Migration
     public function up(): void
     {
         $attributeUpdates = [
-            // Customer Profile sequence: Intent -> Occupation -> Monthly Income -> Auura Services
+            // Customer Profile sequence: Intent -> Occupation -> Monthly Income -> Service Interest
             'scheme_intent' => [
                 'name' => 'Intent',
                 'sort_order' => 21,
@@ -25,7 +25,7 @@ return new class extends Migration
                 'sort_order' => 23,
             ],
             'primary_service_interest' => [
-                'name' => 'Auura Services',
+                'name' => 'Service Interest',
                 'sort_order' => 24,
             ],
 

@@ -4,43 +4,23 @@
 @pushOnce('scripts')
     <script type="text/x-template" id="v-header-team-presence-template">
         <div class="relative">
-            <!-- Pill Button Matching Figma Design -->
+            <!-- Pill Button Matching Attio / Shadcn Design -->
             <button
                 type="button"
                 @click="isOpen = !isOpen"
-                class="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 shadow-2xs transition-all hover:bg-gray-50 hover:border-gray-300 focus:outline-none cursor-pointer dark:border-gray-700 dark:bg-gray-850 dark:text-gray-200 dark:hover:bg-gray-800"
+                class="attio-team-pill"
                 title="Team Availability"
             >
-                <!-- Overlapping Initials Avatar Bubbles -->
-                <div class="flex items-center -space-x-1.5 overflow-hidden">
-                    <span
-                        v-for="(ag, idx) in previewAgents"
-                        :key="ag.id"
-                        :style="getAvatarStyle(idx)"
-                        class="inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-white text-[10px] font-bold leading-none shadow-2xs dark:border-gray-900"
-                        :title="ag.name + ' (' + ag.status + ')'"
-                    >
-                        @{{ ag.initials }}
-                    </span>
-                    <!-- Fallback if no agents loaded yet -->
-                    <span 
-                        v-if="previewAgents.length === 0"
-                        class="inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-blue-100 text-blue-700 text-[10px] font-bold leading-none shadow-2xs dark:border-gray-900"
-                    >
-                        {{ strtoupper(substr(auth()->guard('user')->user()?->name ?? 'AG', 0, 2)) }}
-                    </span>
-                </div>
-
-                <!-- Team Count -->
-                <span class="font-semibold text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                    Team (@{{ onlineCount }})
-                </span>
-
                 <!-- Status Dot -->
-                <span 
+                <span
                     :style="{ backgroundColor: statusColor }"
                     class="h-2 w-2 rounded-full inline-block shrink-0 transition-colors"
                 ></span>
+
+                <!-- Team Count -->
+                <span class="font-medium text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">
+                    Team (@{{ onlineCount }})
+                </span>
             </button>
 
             <!-- Availability Popover Dropdown -->

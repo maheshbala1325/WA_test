@@ -28,7 +28,7 @@
                     <div class="flex items-center gap-2">
                         <span class="icon-leads text-2xl text-brandColor"></span>
                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">
-                            Push to Pipeline & Assign Auura Agent
+                            Push to Pipeline & Assign Sales Agent
                         </h3>
                     </div>
                 </x-slot>
@@ -122,14 +122,14 @@
                                 </select>
                             </div>
 
-                            <!-- Auura Agent (Step 2) -->
+                            <!-- Sales Agent (Step 2) -->
                             <!-- Subcase A: Contact already has an assigned agent -->
                             <template v-if="existingAgentInfo && ! showChangeAgent">
                                 <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900/50 dark:bg-emerald-950/20 flex items-center justify-between">
                                     <div class="flex items-center gap-2">
                                         <span class="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
                                         <span class="text-xs text-gray-700 dark:text-gray-300">
-                                            Assigned Auura Agent: <strong class="font-bold text-gray-900 dark:text-white">@{{ existingAgentInfo.name }}</strong>
+                                            Assigned Sales Agent: <strong class="font-bold text-gray-900 dark:text-white">@{{ existingAgentInfo.name }}</strong>
                                             <span class="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium ml-1.5">(Retained automatically)</span>
                                         </span>
                                     </div>
@@ -149,7 +149,7 @@
                                 <div class="flex flex-col gap-1.5">
                                     <div class="flex items-center justify-between">
                                         <label class="text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                            2. Assign Auura Agent <span class="text-xs font-normal text-gray-400">(Optional)</span>
+                                            2. Assign Sales Agent <span class="text-xs font-normal text-gray-400">(Optional)</span>
                                         </label>
 
                                         <button

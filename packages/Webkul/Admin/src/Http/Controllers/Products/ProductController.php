@@ -16,7 +16,6 @@ use Webkul\Admin\Http\Requests\AttributeForm;
 use Webkul\Admin\Http\Requests\MassDestroyRequest;
 use Webkul\Admin\Http\Resources\ProductResource;
 use Webkul\Product\Repositories\ProductRepository;
-use Webkul\Product\Services\AuuraSchemeService;
 
 class ProductController extends Controller
 {
@@ -78,18 +77,9 @@ class ProductController extends Controller
      */
     public function view(int|string $id): View
     {
-        $product = is_numeric($id)
-            ? $this->productRepository->find($id)
-            : $this->productRepository->findOneWhere(['auura_scheme_id' => $id]);
-
-        if (! $product) {
-            $product = $this->productRepository->findOrFail((int) $id);
-        }
+        $product = $this->productRepository->findOrFail((int) $id);
 
         $schemeDetails = null;
-        if (! empty($product->auura_scheme_id)) {
-            $schemeDetails = app(AuuraSchemeService::class)->getSchemeFullDetails($product->auura_scheme_id);
-        }
 
         $assignedLeads = DB::table('lead_products')
             ->join('leads', 'lead_products.lead_id', '=', 'leads.id')
@@ -104,7 +94,6 @@ class ProductController extends Controller
                 'persons.contact_numbers',
                 'lead_pipeline_stages.name as stage_name',
                 'lead_pipeline_stages.code as stage_code',
-                'lead_products.auura_assignment_id',
                 'lead_products.created_at'
             )
             ->orderByDesc('lead_products.id')
@@ -228,15 +217,6 @@ class ProductController extends Controller
             }
         }
 
-        // Auto-sync active schemes from Auura GraphQL if empty or if requested (strictly for Chit schemes)
-        if (request()->boolean('sync') || DB::table('products')->count() === 0) {
-            try {
-                app(AuuraSchemeService::class)->fetchActiveSchemes();
-            } catch (\Throwable $e) {
-                // Log and continue with local products
-            }
-        }
-
         $excludedIds = request()->input('exclude_ids', []);
         if (is_string($excludedIds)) {
             $excludedIds = array_filter(array_map('trim', explode(',', $excludedIds)));
@@ -249,8 +229,6 @@ class ProductController extends Controller
                 $q->where('products.status', 'ACTIVE');
             }
 
-            $q->whereNotNull('products.auura_scheme_id');
-
             if (! empty($searchTerm)) {
                 $cleanNumber = preg_replace('/[^\d.]/', '', $searchTerm);
 
@@ -258,8 +236,7 @@ class ProductController extends Controller
                     $sub->where('name', 'like', "%{$searchTerm}%")
                         ->orWhere('partner_name', 'like', "%{$searchTerm}%")
                         ->orWhere('chit_type', 'like', "%{$searchTerm}%")
-                        ->orWhere('auction_method', 'like', "%{$searchTerm}%")
-                        ->orWhere('auura_scheme_id', 'like', "%{$searchTerm}%");
+                        ->orWhere('auction_method', 'like', "%{$searchTerm}%");
 
                     if (! empty($cleanNumber) && is_numeric($cleanNumber)) {
                         $sub->orWhere('chit_value', 'like', "%{$cleanNumber}%");
@@ -331,34 +308,5 @@ class ProductController extends Controller
         return new JsonResponse([
             'message' => trans('admin::app.products.index.delete-success'),
         ]);
-    }
-
-    /**
-     * Execute GraphQL query securely through AuuraSchemeService.
-     */
-    public function graphql(Request $request, AuuraSchemeService $schemeService): JsonResponse
-    {
-        $query = $request->input('query');
-        $variables = $request->input('variables', []);
-
-        $result = $schemeService->fetchActiveSchemes($query, $variables);
-
-        return response()->json($result, $result['success'] ? 200 : ($result['status'] ?? 400));
-    }
-
-    /**
-     * Return active schemes directly from Auura GraphQL.
-     */
-    public function activeSchemes(Request $request, AuuraSchemeService $schemeService): JsonResponse
-    {
-        return $this->graphql($request, $schemeService);
-    }
-
-    /**
-     * Backward-compatible sync action.
-     */
-    public function syncAuura(Request $request, AuuraSchemeService $schemeService): JsonResponse
-    {
-        return $this->graphql($request, $schemeService);
     }
 }

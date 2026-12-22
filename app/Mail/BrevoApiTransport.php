@@ -30,14 +30,15 @@ class BrevoApiTransport extends AbstractTransport
         $fromObj = ! empty($fromList) ? $fromList[0] : null;
 
         $senderEmail = $fromObj ? $fromObj->getAddress() : (config('mail.from.address') ?: 'pradeep.t@kaditinnovations.com');
-        $senderName = $fromObj && $fromObj->getName() ? $fromObj->getName() : (config('mail.from.name') ?: 'AUURA CRM');
+        $appName = config('app.name', 'Sales CRM');
+        $senderName = $fromObj && $fromObj->getName() ? $fromObj->getName() : (config('mail.from.name') ?: $appName);
 
-        $htmlContent = (string) ($email->getHtmlBody() ?: nl2br((string) $email->getTextBody() ?: 'New Message from AUURA CRM'));
+        $htmlContent = (string) ($email->getHtmlBody() ?: nl2br((string) $email->getTextBody() ?: "New Message from {$appName}"));
 
         $payload = [
             'sender' => ['email' => $senderEmail, 'name' => $senderName],
             'to' => $to,
-            'subject' => $email->getSubject() ?: 'New Message from AUURA CRM',
+            'subject' => $email->getSubject() ?: "New Message from {$appName}",
             'htmlContent' => $htmlContent,
         ];
 

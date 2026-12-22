@@ -3,81 +3,75 @@
         {{ menu()->getLabel('whatsapp_broadcast', 'whatsapp_broadcast::app.menu.title') }}
     </x-slot>
 
-    <v-whatsapp-broadcast
-        :initial-campaigns='@json($campaigns)'
-        :initial-templates='@json($templates)'
-        :initial-customer-count="{{ (int) $customerCount }}"
-        :initial-draft='@json($initialDraft ?? null)'
-        ref="whatsappBroadcast"
-    ></v-whatsapp-broadcast>
+    <div class="flex flex-col gap-4">
+        @include('customer_database::admin.partials.tabs', ['activeTab' => 'broadcast'])
+
+        <v-whatsapp-broadcast
+            :initial-campaigns='@json($campaigns)'
+            :initial-templates='@json($templates)'
+            :initial-customer-count="{{ (int) $customerCount }}"
+            :initial-draft='@json($initialDraft ?? null)'
+            ref="whatsappBroadcast"
+        ></v-whatsapp-broadcast>
+    </div>
 
     @pushOnce('scripts')
         <script
             type="text/x-template"
             id="v-whatsapp-broadcast-template"
         >
-            <div class="flex flex-col gap-4">
-                <!-- Header Bar -->
-                <div class="scroll-reactive-sticky sticky top-[60px] z-[1000] flex items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm shadow-sm dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
-                    <div class="text-xl font-bold text-gray-900 dark:text-white">
-                        @lang('whatsapp_broadcast::app.index.title')
+            <div class="flex flex-col gap-3.5">
+                <!-- Attio Page Header Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="attio-page-title">
+                            @lang('whatsapp_broadcast::app.index.title')
+                        </h1>
+                        <span class="attio-count-pill">
+                            @{{ campaigns.length }}
+                        </span>
                     </div>
 
-                    <div class="flex items-center gap-x-2.5">
-                        @if (bouncer()->hasPermission('whatsapp.settings'))
-                            <a
-                                href="{{ route('admin.whatsapp.settings.edit') }}"
-                                class="secondary-button"
-                            >
-                                Settings
-                            </a>
-                        @endif
-
-                        @if (bouncer()->hasPermission('whatsapp_broadcast.templates'))
-                            <button
-                                type="button"
-                                class="secondary-button"
-                                @click="openTemplatesModal"
-                            >
-                                @lang('whatsapp_broadcast::app.index.templates-btn') (@{{ templates.length }})
-                            </button>
-                        @endif
-
+                    <div class="flex items-center gap-2">
                         @if (bouncer()->hasPermission('whatsapp_broadcast.create'))
                             <button
                                 type="button"
-                                class="primary-button"
+                                class="attio-btn-primary"
                                 @click="openCampaignModal"
                             >
-                                @lang('whatsapp_broadcast::app.index.new-campaign-btn')
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14"></path>
+                                    <path d="M12 5v14"></path>
+                                </svg>
+                                <span>{{ ltrim(__('whatsapp_broadcast::app.index.new-campaign-btn'), '+ ') }}</span>
                             </button>
                         @endif
                     </div>
                 </div>
 
-                <!-- Campaigns Table -->
-                <div class="overflow-hidden rounded-lg border border-gray-300 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900">
+                <!-- Unified Attio Campaigns Table Card -->
+                <div class="attio-grid-card">
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[920px] text-left text-sm">
-                            <thead class="border-b border-gray-200 bg-gray-50 text-xs font-semibold uppercase tracking-wider text-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
+                            <thead class="attio-table-head">
                                 <tr>
-                                    <th class="px-4 py-3">@lang('whatsapp_broadcast::app.index.columns.campaign-name')</th>
-                                    <th class="px-4 py-3">@lang('whatsapp_broadcast::app.index.columns.template-name')</th>
-                                    <th class="px-4 py-3">@lang('whatsapp_broadcast::app.index.columns.recipients')</th>
-                                    <th class="px-4 py-3">@lang('whatsapp_broadcast::app.index.columns.sent')</th>
-                                    <th class="px-4 py-3">@lang('whatsapp_broadcast::app.index.columns.delivered')</th>
-                                    <th class="px-4 py-3">@lang('whatsapp_broadcast::app.index.columns.read')</th>
-                                    <th class="px-4 py-3">@lang('whatsapp_broadcast::app.index.columns.failed')</th>
-                                    <th class="px-4 py-3">@lang('whatsapp_broadcast::app.index.columns.status')</th>
-                                    <th class="px-4 py-3 text-right">@lang('whatsapp_broadcast::app.index.columns.actions')</th>
+                                    <th class="px-4 py-2.5 font-medium">@lang('whatsapp_broadcast::app.index.columns.campaign-name')</th>
+                                    <th class="px-4 py-2.5 font-medium">@lang('whatsapp_broadcast::app.index.columns.template-name')</th>
+                                    <th class="px-4 py-2.5 font-medium">@lang('whatsapp_broadcast::app.index.columns.recipients')</th>
+                                    <th class="px-4 py-2.5 font-medium">@lang('whatsapp_broadcast::app.index.columns.sent')</th>
+                                    <th class="px-4 py-2.5 font-medium">@lang('whatsapp_broadcast::app.index.columns.delivered')</th>
+                                    <th class="px-4 py-2.5 font-medium">@lang('whatsapp_broadcast::app.index.columns.read')</th>
+                                    <th class="px-4 py-2.5 font-medium">@lang('whatsapp_broadcast::app.index.columns.failed')</th>
+                                    <th class="px-4 py-2.5 font-medium">@lang('whatsapp_broadcast::app.index.columns.status')</th>
+                                    <th class="px-4 py-2.5 text-right font-medium">@lang('whatsapp_broadcast::app.index.columns.actions')</th>
                                 </tr>
                             </thead>
 
-                            <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+                            <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                 <tr v-if="! campaigns.length">
                                     <td
                                         colspan="9"
-                                        class="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400"
+                                        class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400"
                                     >
                                         @lang('whatsapp_broadcast::app.index.no-campaigns')
                                     </td>
@@ -86,37 +80,37 @@
                                 <tr
                                     v-for="campaign in campaigns"
                                     :key="campaign.id"
-                                    class="transition-colors hover:bg-gray-50 dark:hover:bg-gray-950"
+                                    class="attio-table-row"
                                 >
-                                    <td class="px-4 py-3.5 font-medium text-gray-900 dark:text-white">
+                                    <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
                                         @{{ campaign.name }}
                                     </td>
 
-                                    <td class="px-4 py-3.5 text-gray-700 dark:text-gray-300">
+                                    <td class="px-4 py-3 text-gray-600 dark:text-gray-300">
                                         @{{ campaign.template_name }}
                                     </td>
 
-                                    <td class="px-4 py-3.5 font-bold text-gray-900 dark:text-white">
+                                    <td class="px-4 py-3 font-semibold tabular-nums text-gray-900 dark:text-white">
                                         @{{ campaign.recipients_count }}
                                     </td>
 
-                                    <td class="px-4 py-3.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                                    <td class="px-4 py-3 font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
                                         @{{ campaign.sent_count }}
                                     </td>
 
-                                    <td class="px-4 py-3.5 font-semibold text-blue-600 dark:text-blue-400">
+                                    <td class="px-4 py-3 font-medium tabular-nums text-blue-600 dark:text-blue-400">
                                         @{{ campaign.delivered_count }}
                                     </td>
 
-                                    <td class="px-4 py-3.5 font-semibold text-purple-600 dark:text-purple-400">
+                                    <td class="px-4 py-3 font-medium tabular-nums text-indigo-600 dark:text-indigo-400">
                                         @{{ campaign.read_count }}
                                     </td>
 
-                                    <td class="px-4 py-3.5 font-semibold text-red-600 dark:text-red-400">
+                                    <td class="px-4 py-3 font-medium tabular-nums text-red-600 dark:text-red-400">
                                         @{{ campaign.failed_count }}
                                     </td>
 
-                                    <td class="px-4 py-3.5">
+                                    <td class="px-4 py-3">
                                         <span
                                             class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
                                             :class="statusBadgeClass(campaign.status)"
@@ -125,14 +119,21 @@
                                         </span>
                                     </td>
 
-                                    <td class="px-4 py-3.5 text-right">
+                                    <td class="px-4 py-3 text-right">
                                         @if (bouncer()->hasPermission('whatsapp_broadcast.logs'))
                                             <button
                                                 type="button"
-                                                class="cursor-pointer font-semibold text-brandColor hover:underline"
+                                                class="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white"
                                                 @click="openLogsModal(campaign)"
                                             >
-                                                Logs
+                                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                    <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path>
+                                                    <path d="M14 2v4a2 2 0 0 0 2 2h4"></path>
+                                                    <path d="M10 9H8"></path>
+                                                    <path d="M16 13H8"></path>
+                                                    <path d="M16 17H8"></path>
+                                                </svg>
+                                                <span>Logs</span>
                                             </button>
                                         @endif
                                     </td>
@@ -142,161 +143,11 @@
                     </div>
                 </div>
 
-                <!-- WhatsApp Templates Modal -->
-                <x-admin::modal ref="templatesModal" size="medium">
-                    <x-slot:header>
-                        <p class="text-lg font-bold text-gray-800 dark:text-white">
-                            @lang('whatsapp_broadcast::app.index.templates-modal.title')
-                        </p>
-                    </x-slot>
-
-                    <x-slot:content>
-                        <div class="flex flex-col gap-4 py-1">
-                            <!-- Create Template & Submit Request to Meta -->
-                            <div class="rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-                                <p class="mb-3 text-sm font-semibold text-gray-800 dark:text-white">
-                                    @lang('whatsapp_broadcast::app.index.templates-modal.create-heading')
-                                </p>
-
-                                <form @submit.prevent="submitTemplateToMeta" class="flex flex-col gap-3">
-                                    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                                        <input
-                                            type="text"
-                                            v-model="templateForm.name"
-                                            required
-                                            placeholder="@lang('whatsapp_broadcast::app.index.templates-modal.name-placeholder')"
-                                            class="w-full rounded border border-gray-300 px-2.5 py-2 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
-                                        />
-
-                                        <input
-                                            type="text"
-                                            v-model="templateForm.language"
-                                            required
-                                            placeholder="@lang('whatsapp_broadcast::app.index.templates-modal.language-placeholder')"
-                                            class="w-full rounded border border-gray-300 px-2.5 py-2 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
-                                        />
-
-                                        <select
-                                            v-model="templateForm.category"
-                                            class="custom-select w-full rounded border border-gray-300 px-2.5 py-2 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
-                                        >
-                                            <option value="MARKETING">MARKETING</option>
-                                            <option value="UTILITY">UTILITY</option>
-                                            <option value="AUTHENTICATION">AUTHENTICATION</option>
-                                        </select>
-                                    </div>
-
-                                    <textarea
-                                        v-model="templateForm.body"
-                                        required
-                                        rows="3"
-                                        placeholder="@lang('whatsapp_broadcast::app.index.templates-modal.body-placeholder')"
-                                        class="w-full rounded border border-gray-300 px-2.5 py-2 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
-                                    ></textarea>
-
-                                    <p
-                                        v-if="templateError"
-                                        class="text-xs font-medium text-red-600 dark:text-red-400"
-                                    >
-                                        @{{ templateError }}
-                                    </p>
-
-                                    <div class="flex justify-end">
-                                        <x-admin::button
-                                            button-type="submit"
-                                            class="primary-button justify-center"
-                                            :title="trans('whatsapp_broadcast::app.index.templates-modal.submit-btn')"
-                                            ::loading="isSubmittingTemplate"
-                                            ::disabled="isSubmittingTemplate"
-                                        />
-                                    </div>
-                                </form>
-                            </div>
-
-                            <!-- Sync Bar -->
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <p class="text-xs text-gray-600 dark:text-gray-400">
-                                    @lang('whatsapp_broadcast::app.index.templates-modal.sync-help')
-                                </p>
-
-                                <x-admin::button
-                                    button-type="button"
-                                    class="secondary-button justify-center"
-                                    :title="trans('whatsapp_broadcast::app.index.templates-modal.sync-btn')"
-                                    ::loading="isSyncingTemplates"
-                                    ::disabled="isSyncingTemplates"
-                                    @click="syncTemplatesFromMeta"
-                                />
-                            </div>
-
-                            <!-- Synced Templates Table -->
-                            <div class="max-h-[260px] overflow-auto rounded-lg border border-gray-200 dark:border-gray-800">
-                                <table class="w-full text-left text-xs">
-                                    <thead class="border-b border-gray-200 bg-gray-50 font-semibold text-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
-                                        <tr>
-                                            <th class="px-3 py-2.5">Name</th>
-                                            <th class="px-3 py-2.5">Category</th>
-                                            <th class="px-3 py-2.5">Language</th>
-                                            <th class="px-3 py-2.5">Status</th>
-                                            <th class="px-3 py-2.5">Body</th>
-                                        </tr>
-                                    </thead>
-
-                                    <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
-                                        <tr v-if="! templates.length">
-                                            <td colspan="5" class="px-3 py-6 text-center text-gray-500 dark:text-gray-400">
-                                                @lang('whatsapp_broadcast::app.index.templates-modal.empty')
-                                            </td>
-                                        </tr>
-
-                                        <tr
-                                            v-for="tpl in templates"
-                                            :key="tpl.id"
-                                            class="hover:bg-gray-50 dark:hover:bg-gray-950"
-                                        >
-                                            <td class="px-3 py-2.5 font-semibold text-gray-900 dark:text-white">
-                                                @{{ tpl.name }}
-                                            </td>
-                                            <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">
-                                                @{{ tpl.category }}
-                                            </td>
-                                            <td class="px-3 py-2.5 text-gray-600 dark:text-gray-300">
-                                                @{{ tpl.language }}
-                                            </td>
-                                            <td class="px-3 py-2.5">
-                                                <span
-                                                    class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                                                    :class="templateStatusClass(tpl.status)"
-                                                >
-                                                    @{{ tpl.status }}
-                                                </span>
-                                            </td>
-                                            <td class="max-w-[220px] truncate px-3 py-2.5 text-gray-600 dark:text-gray-300" :title="tpl.body || ''">
-                                                @{{ tpl.body || '-' }}
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </x-slot>
-
-                    <x-slot:footer>
-                        <button
-                            type="button"
-                            class="secondary-button"
-                            @click="$refs.templatesModal.close()"
-                        >
-                            @lang('whatsapp_broadcast::app.index.templates-modal.close-btn')
-                        </button>
-                    </x-slot>
-                </x-admin::modal>
-
                 <!-- New Broadcast Campaign Modal -->
                 <form @submit.prevent="queueBroadcastCampaign">
                     <x-admin::modal ref="campaignModal" size="medium">
                         <x-slot:header>
-                            <p class="text-lg font-bold text-gray-800 dark:text-white">
+                            <p class="attio-modal-title">
                                 @lang('whatsapp_broadcast::app.index.campaign-modal.title')
                             </p>
                         </x-slot>
@@ -335,30 +186,73 @@
                                 </div>
 
                                 <!-- Meta Template Name & Template Language -->
-                                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="relative">
                                         <label class="mb-1.5 block text-xs font-medium text-gray-800 dark:text-white">
                                             @lang('whatsapp_broadcast::app.index.campaign-modal.meta-template-name') *
                                         </label>
 
-                                        <input
-                                            type="text"
-                                            v-model="campaignForm.template_name"
-                                            list="whatsapp-broadcast-template-list"
-                                            required
-                                            placeholder="@lang('whatsapp_broadcast::app.index.campaign-modal.meta-template-placeholder')"
-                                            class="w-full rounded border border-gray-300 px-2.5 py-2 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
-                                        />
+                                        <div class="relative">
+                                            <input
+                                                type="text"
+                                                v-model="campaignForm.template_name"
+                                                required
+                                                autocomplete="off"
+                                                placeholder="@lang('whatsapp_broadcast::app.index.campaign-modal.meta-template-placeholder')"
+                                                class="w-full rounded border border-gray-300 px-2.5 py-2 pr-8 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
+                                                @focus="openTemplateDropdown"
+                                                @input="onTemplateNameInput"
+                                                @blur="closeTemplateDropdownDelayed"
+                                                @keydown.escape="templateDropdownOpen = false"
+                                            />
 
-                                        <datalist id="whatsapp-broadcast-template-list">
-                                            <option
-                                                v-for="tpl in templates"
-                                                :key="tpl.id"
-                                                :value="tpl.name"
+                                            <button
+                                                type="button"
+                                                tabindex="-1"
+                                                class="absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                                                @mousedown.prevent="toggleTemplateDropdown"
                                             >
-                                                @{{ tpl.name }} (@{{ tpl.language }}) - @{{ tpl.status }}
-                                            </option>
-                                        </datalist>
+                                                <span class="text-[10px]">▼</span>
+                                            </button>
+                                        </div>
+
+                                        <div
+                                            v-if="templateDropdownOpen"
+                                            class="absolute left-0 right-0 z-50 mt-1 overflow-y-auto rounded-md border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900"
+                                            style="max-height: 220px;"
+                                        >
+                                            <div
+                                                v-if="! filteredBroadcastTemplates.length"
+                                                class="px-3 py-2.5 text-xs text-gray-500 dark:text-gray-400"
+                                            >
+                                                No matching templates
+                                            </div>
+
+                                            <button
+                                                v-for="tpl in filteredBroadcastTemplates"
+                                                :key="tpl.id"
+                                                type="button"
+                                                class="flex w-full items-center justify-between gap-2 border-b border-gray-100 px-3 py-2 text-left text-xs transition-colors last:border-b-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-800"
+                                                :class="{ 'bg-blue-50/70 dark:bg-blue-950/40': campaignForm.template_name === tpl.name && campaignForm.template_language === tpl.language }"
+                                                @mousedown.prevent="selectBroadcastTemplate(tpl)"
+                                            >
+                                                <div class="min-w-0 flex-1">
+                                                    <p class="truncate font-semibold text-gray-900 dark:text-white">
+                                                        @{{ tpl.name }}
+                                                    </p>
+                                                    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                                                        @{{ tpl.language }}
+                                                    </p>
+                                                </div>
+
+                                                <span
+                                                    class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                                                    :class="templateStatusBadgeClass(tpl.status)"
+                                                >
+                                                    @{{ tpl.status }}
+                                                </span>
+                                            </button>
+                                        </div>
 
                                         <p v-if="campaignErrors.template_name" class="mt-1 text-xs text-red-600">
                                             @{{ campaignErrors.template_name[0] }}
@@ -419,7 +313,7 @@
                                                 class="w-full rounded border border-gray-300 bg-white px-2.5 py-2 text-sm text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-200"
                                             />
 
-                                            <label class="secondary-button shrink-0 cursor-pointer text-center">
+                                            <label class="attio-btn-outline shrink-0 cursor-pointer text-center">
                                                 @{{ isUploadingHeaderMedia ? 'Uploading...' : 'Upload File' }}
                                                 <input
                                                     type="file"
@@ -536,22 +430,32 @@
                         </x-slot>
 
                         <x-slot:footer>
-                            <div class="flex items-center justify-end gap-2.5">
+                            <div class="flex items-center justify-end gap-2">
                                 <button
                                     type="button"
-                                    class="secondary-button"
+                                    class="attio-btn-outline"
                                     @click="$refs.campaignModal.close()"
                                 >
                                     @lang('whatsapp_broadcast::app.index.campaign-modal.cancel-btn')
                                 </button>
 
-                                <x-admin::button
-                                    button-type="submit"
-                                    class="primary-button justify-center"
-                                    :title="trans('whatsapp_broadcast::app.index.campaign-modal.queue-btn')"
-                                    ::loading="isQueueingCampaign"
-                                    ::disabled="isQueueingCampaign || isUploadingHeaderMedia"
-                                />
+                                <button
+                                    type="submit"
+                                    class="attio-btn-primary"
+                                    :disabled="isQueueingCampaign || isUploadingHeaderMedia"
+                                >
+                                    <svg
+                                        v-if="isQueueingCampaign"
+                                        class="h-3.5 w-3.5 animate-spin"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        aria-hidden="true"
+                                    >
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                    </svg>
+                                    <span>@lang('whatsapp_broadcast::app.index.campaign-modal.queue-btn')</span>
+                                </button>
                             </div>
                         </x-slot>
                     </x-admin::modal>
@@ -560,10 +464,10 @@
                 <!-- Broadcast Logs Modal -->
                 <x-admin::modal ref="logsModal" size="large">
                     <x-slot:header>
-                        <p class="text-lg font-bold text-gray-800 dark:text-white">
+                        <p class="attio-modal-title">
                             @lang('whatsapp_broadcast::app.index.logs-modal.title')
-                            <span v-if="activeLogCampaign" class="text-sm font-normal text-gray-500">
-                                — @{{ activeLogCampaign.name }}
+                            <span v-if="activeLogCampaign" class="text-xs font-normal text-gray-500">
+                                &mdash; @{{ activeLogCampaign.name }}
                             </span>
                         </p>
                     </x-slot>
@@ -589,26 +493,33 @@
 
                                 <button
                                     type="button"
-                                    class="cursor-pointer font-semibold text-brandColor hover:underline"
+                                    class="attio-btn-outline"
+                                    style="height: 28px; padding: 0 10px; font-size: 12px;"
                                     @click="openLogsModal(activeLogCampaign)"
                                 >
-                                    Refresh
+                                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                                        <path d="M3 3v5h5"></path>
+                                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                                        <path d="M16 16h5v5"></path>
+                                    </svg>
+                                    <span>Refresh</span>
                                 </button>
                             </div>
 
-                            <div class="max-h-[360px] overflow-auto rounded-lg border border-gray-200 dark:border-gray-800">
+                            <div class="attio-grid-card max-h-[360px] overflow-auto">
                                 <table class="w-full text-left text-xs">
-                                    <thead class="border-b border-gray-200 bg-gray-50 font-semibold text-gray-600 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
+                                    <thead class="attio-table-head">
                                         <tr>
-                                            <th class="px-3 py-2.5">Customer</th>
-                                            <th class="px-3 py-2.5">Mobile Number</th>
-                                            <th class="px-3 py-2.5">Status</th>
-                                            <th class="px-3 py-2.5">Message ID</th>
-                                            <th class="px-3 py-2.5">Error</th>
+                                            <th class="px-3 py-2.5 font-medium">Customer</th>
+                                            <th class="px-3 py-2.5 font-medium">Mobile Number</th>
+                                            <th class="px-3 py-2.5 font-medium">Status</th>
+                                            <th class="px-3 py-2.5 font-medium">Message ID</th>
+                                            <th class="px-3 py-2.5 font-medium">Error</th>
                                         </tr>
                                     </thead>
 
-                                    <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+                                    <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                         <tr v-if="! campaignLogs.length">
                                             <td colspan="5" class="px-3 py-6 text-center text-gray-500">
                                                 @lang('whatsapp_broadcast::app.index.logs-modal.empty')
@@ -618,7 +529,7 @@
                                         <tr
                                             v-for="log in campaignLogs"
                                             :key="log.id"
-                                            class="hover:bg-gray-50 dark:hover:bg-gray-950"
+                                            class="attio-table-row"
                                         >
                                             <td class="px-3 py-2 text-gray-800 dark:text-gray-200">
                                                 @{{ log.customer_name || '-' }}
@@ -650,7 +561,7 @@
                     <x-slot:footer>
                         <button
                             type="button"
-                            class="secondary-button"
+                            class="attio-btn-outline"
                             @click="$refs.logsModal.close()"
                         >
                             Close
@@ -689,22 +600,15 @@
                         templates: this.initialTemplates,
                         customerCount: this.initialCustomerCount,
                         draftSummary: null,
-                        isSubmittingTemplate: false,
-                        isSyncingTemplates: false,
                         isQueueingCampaign: false,
                         isUploadingHeaderMedia: false,
                         isLoadingLogs: false,
-                        templateError: '',
                         headerMediaUploadError: '',
+                        templateDropdownOpen: false,
+                        templateFilterActive: false,
                         campaignErrors: {},
                         activeLogCampaign: null,
                         campaignLogs: [],
-                        templateForm: {
-                            name: '',
-                            language: 'en_US',
-                            category: 'MARKETING',
-                            body: '',
-                        },
                         campaignForm: {
                             name: '',
                             template_name: '',
@@ -727,6 +631,22 @@
                 },
 
                 computed: {
+                    filteredBroadcastTemplates() {
+                        const q = (this.campaignForm.template_name || '').trim().toLowerCase();
+
+                        if (! this.templateFilterActive || ! q) {
+                            return this.templates;
+                        }
+
+                        return this.templates.filter(tpl => {
+                            const name = (tpl?.name || '').toLowerCase();
+                            const lang = (tpl?.language || '').toLowerCase();
+                            const status = (tpl?.status || '').toLowerCase();
+
+                            return name.includes(q) || lang.includes(q) || status.includes(q);
+                        });
+                    },
+
                     matchedTemplate() {
                         const name = (this.campaignForm.template_name || '').trim();
                         if (! name) {
@@ -1000,17 +920,6 @@
                         }
                     },
 
-                    templateStatusClass(status) {
-                        switch ((status || '').toUpperCase()) {
-                            case 'APPROVED':
-                                return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300';
-                            case 'REJECTED':
-                                return 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300';
-                            default:
-                                return 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300';
-                        }
-                    },
-
                     refreshDashboard() {
                         return this.$axios.get("{{ route('admin.whatsapp_broadcast.index') }}")
                             .then(response => {
@@ -1020,71 +929,57 @@
                             });
                     },
 
-                    openTemplatesModal() {
-                        this.templateError = '';
-                        this.$refs.templatesModal.open();
+                    openTemplateDropdown() {
+                        this.templateFilterActive = false;
+                        this.templateDropdownOpen = true;
                     },
 
-                    submitTemplateToMeta() {
-                        this.isSubmittingTemplate = true;
-                        this.templateError = '';
-
-                        this.$axios.post("{{ route('admin.whatsapp_broadcast.templates.submit') }}", this.templateForm)
-                            .then(response => {
-                                this.isSubmittingTemplate = false;
-                                this.templates = response.data.templates || this.templates;
-                                this.templateForm.name = '';
-                                this.templateForm.body = '';
-
-                                this.$emitter.emit('add-flash', {
-                                    type: 'success',
-                                    message: response.data.message,
-                                });
-                            })
-                            .catch(error => {
-                                this.isSubmittingTemplate = false;
-
-                                const errors = error?.response?.data?.errors;
-                                const firstFieldError = errors ? Object.values(errors).flat()[0] : null;
-                                this.templateError = firstFieldError || error?.response?.data?.message || 'Failed to submit template to Meta.';
-
-                                this.$emitter.emit('add-flash', {
-                                    type: 'error',
-                                    message: this.templateError,
-                                });
-                            });
+                    toggleTemplateDropdown() {
+                        if (this.templateDropdownOpen) {
+                            this.templateDropdownOpen = false;
+                        } else {
+                            this.openTemplateDropdown();
+                        }
                     },
 
-                    syncTemplatesFromMeta() {
-                        this.isSyncingTemplates = true;
-                        this.templateError = '';
+                    onTemplateNameInput() {
+                        this.templateFilterActive = true;
+                        this.templateDropdownOpen = true;
+                    },
 
-                        this.$axios.post("{{ route('admin.whatsapp_broadcast.templates.sync') }}")
-                            .then(response => {
-                                this.isSyncingTemplates = false;
-                                this.templates = response.data.data || [];
+                    closeTemplateDropdownDelayed() {
+                        setTimeout(() => {
+                            this.templateDropdownOpen = false;
+                        }, 150);
+                    },
 
-                                this.$emitter.emit('add-flash', {
-                                    type: 'success',
-                                    message: response.data.message,
-                                });
-                            })
-                            .catch(error => {
-                                this.isSyncingTemplates = false;
+                    selectBroadcastTemplate(tpl) {
+                        this.campaignForm.template_name = tpl.name || '';
+                        if (tpl.language) {
+                            this.campaignForm.template_language = tpl.language;
+                        }
+                        this.templateFilterActive = false;
+                        this.templateDropdownOpen = false;
+                        this.syncTemplateParamDefaults();
+                    },
 
-                                const message = error?.response?.data?.message || 'Failed to sync templates from Meta.';
-                                this.templateError = message;
+                    templateStatusBadgeClass(status) {
+                        const upper = String(status || '').toUpperCase();
+                        if (upper === 'APPROVED') {
+                            return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300';
+                        }
+                        if (upper === 'REJECTED') {
+                            return 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300';
+                        }
 
-                                this.$emitter.emit('add-flash', {
-                                    type: 'error',
-                                    message,
-                                });
-                            });
+                        return 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300';
                     },
 
                     openCampaignModal() {
                         this.campaignErrors = {};
                         this.headerMediaUploadError = '';
+                        this.templateDropdownOpen = false;
+                        this.templateFilterActive = false;
                         this.draftSummary = null;
                         this.campaignForm = {
                             name: this.defaultCampaignName(),
@@ -1104,6 +999,8 @@
                     openDraftCampaignModal(draft) {
                         this.campaignErrors = {};
                         this.headerMediaUploadError = '';
+                        this.templateDropdownOpen = false;
+                        this.templateFilterActive = false;
                         this.draftSummary = {
                             valid_count: draft.valid_count ?? draft.mobile_numbers.length,
                             skipped_count: draft.skipped_count ?? 0,

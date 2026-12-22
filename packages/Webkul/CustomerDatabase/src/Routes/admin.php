@@ -6,6 +6,8 @@ use Webkul\CustomerDatabase\Http\Controllers\CustomerController;
 Route::controller(CustomerController::class)->prefix('customer-database')->group(function () {
     Route::get('', 'index')->name('admin.customer_database.index');
 
+    Route::get('search', 'search')->name('admin.customer_database.search');
+
     Route::post('', 'store')->name('admin.customer_database.store');
 
     Route::get('edit/{id}', 'edit')->name('admin.customer_database.edit');

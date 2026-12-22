@@ -14,6 +14,8 @@ return [
 
     'business_account_id' => env('WHATSAPP_BUSINESS_ACCOUNT_ID'),
 
+    'app_id' => env('WHATSAPP_APP_ID'),
+
     'access_token' => env('WHATSAPP_ACCESS_TOKEN'),
 
     'api_version' => env('WHATSAPP_API_VERSION', 'v19.0'),

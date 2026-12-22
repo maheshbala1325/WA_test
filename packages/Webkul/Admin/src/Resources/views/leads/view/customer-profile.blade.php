@@ -11,7 +11,7 @@
     $isCustomer = str_contains($typeName, 'customer') || str_contains($categoryName, 'customer') || str_contains($typeName, 'new business') || str_contains($typeName, 'existing business');
     $isPartner = str_contains($typeName, 'partner') || str_contains($categoryName, 'partner');
 
-    // Customer Profile: Intent, Occupation, Monthly Income (below Occupation), First Call Date, Last Call Date, Auura Services (at the bottom)
+    // Customer Profile: Intent, Occupation, Monthly Income (below Occupation), First Call Date, Last Call Date, Service Interest (at the bottom)
     $customerCodes = [
         'scheme_intent',
         'intent',
@@ -23,7 +23,6 @@
         'first_call_date',
         'last_call_date',
         'primary_service_interest',
-        'auura_services',
     ];
 
     $customerAttributes = $allLeadAttributes
@@ -56,9 +55,9 @@
         ->values();
 
     $isSuperAdmin = auth()->guard('user')->user()?->role?->permission_type === 'all';
-    $serviceAttr = $allLeadAttributes->first(fn ($a) => in_array($a->code, ['primary_service_interest', 'auura_services']));
+    $serviceAttr = $allLeadAttributes->first(fn ($a) => $a->code === 'primary_service_interest');
     $chitOption = $serviceAttr?->options?->first(fn ($opt) => stripos($opt->name, 'chit') !== false);
-    $currentServiceVal = $lead->primary_service_interest ?? $lead->auura_services ?? null;
+    $currentServiceVal = $lead->primary_service_interest ?? null;
 
     $isChitsSelected = false;
     if ($currentServiceVal) {
@@ -71,7 +70,7 @@
 
     $isChitsLockedForAgent = $isChitsSelected && ! $isSuperAdmin;
     $renderedCustomerAttributes = $isChitsLockedForAgent
-        ? $customerAttributes->reject(fn ($a) => in_array($a->code, ['primary_service_interest', 'auura_services']))
+        ? $customerAttributes->reject(fn ($a) => $a->code === 'primary_service_interest')
         : $customerAttributes;
 @endphp
 
@@ -112,7 +111,7 @@
                         @if ($isChitsLockedForAgent)
                             <div class="mb-2.5 w-full">
                                 <label class="block text-xs font-semibold text-gray-800 dark:text-white mb-1.5">
-                                    {{ $serviceAttr?->name ?? 'Auura Services' }}
+                                    {{ $serviceAttr?->name ?? 'Service Interest' }}
                                 </label>
                                 <div class="flex items-center gap-2">
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 shadow-2xs">
@@ -129,7 +128,7 @@
 
                         {{-- Chits Service Fields --}}
                         <div 
-                            v-if="isService(values?.primary_service_interest ?? values?.auura_services ?? '{{ $lead->primary_service_interest }}', 'chit')"
+                            v-if="isService(values?.primary_service_interest ?? '{{ $lead->primary_service_interest }}', 'chit')"
                             class="flex flex-col gap-3 rounded-lg border border-indigo-200 bg-indigo-50/50 p-4 transition-all dark:border-indigo-900/50 dark:bg-indigo-950/20"
                         >
                             <div class="flex items-center gap-2 border-b border-indigo-100 pb-2 text-sm font-semibold text-indigo-900 dark:border-indigo-900/40 dark:text-indigo-300">
@@ -145,7 +144,7 @@
 
                         {{-- Loans Service Fields --}}
                         <div 
-                            v-if="isService(values?.primary_service_interest ?? values?.auura_services ?? '{{ $lead->primary_service_interest }}', 'loan')"
+                            v-if="isService(values?.primary_service_interest ?? '{{ $lead->primary_service_interest }}', 'loan')"
                             class="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 transition-all dark:border-emerald-900/50 dark:bg-emerald-950/20"
                         >
                             <div class="flex items-center gap-2 border-b border-emerald-100 pb-2 text-sm font-semibold text-emerald-900 dark:border-emerald-900/40 dark:text-emerald-300">
@@ -161,7 +160,7 @@
 
                         {{-- Insurance Service Fields --}}
                         <div 
-                            v-if="isService(values?.primary_service_interest ?? values?.auura_services ?? '{{ $lead->primary_service_interest }}', 'insurance')"
+                            v-if="isService(values?.primary_service_interest ?? '{{ $lead->primary_service_interest }}', 'insurance')"
                             class="flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50/50 p-4 transition-all dark:border-amber-900/50 dark:bg-amber-950/20"
                         >
                             <div class="flex items-center gap-2 border-b border-amber-100 pb-2 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:text-amber-300">

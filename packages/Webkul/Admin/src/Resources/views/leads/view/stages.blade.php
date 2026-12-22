@@ -328,19 +328,6 @@
                                                 Cannot Update Stage
                                             </h4>
                                             <p class="mt-1 text-xs text-red-800 dark:text-red-300 leading-relaxed font-normal">@{{ stageModalError }}</p>
-
-                                            <div v-if="hasOpenEnquiries || stageModalError.toLowerCase().includes('enquir')" class="mt-2.5">
-                                                <button
-                                                    type="button"
-                                                    class="secondary-button inline-flex items-center gap-1.5 !px-3 !py-1.5 text-xs font-semibold text-red-900 border-red-300 bg-white hover:bg-red-100 hover:text-red-950 dark:bg-gray-900 dark:text-red-200 dark:border-red-800 dark:hover:bg-red-950/60 transition-all cursor-pointer shadow-2xs"
-                                                    @click="navigateToAuuraTab"
-                                                >
-                                                    <svg class="w-3.5 h-3.5 text-current shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-                                                    </svg>
-                                                    Close Enquiries
-                                                </button>
-                                            </div>
                                         </div>
                                     </div>
 
@@ -354,7 +341,7 @@
                                                 Agent Assignment Required
                                             </h4>
                                             <p class="mt-1 text-xs text-amber-800 dark:text-amber-300 leading-relaxed font-normal">
-                                                Please assign an Auura Agent to this lead before marking it as @{{ nextStage.name }}.
+                                                Please assign a Sales Agent to this lead before marking it as @{{ nextStage.name }}.
                                             </p>
                                             <div class="mt-2.5 flex items-center gap-2">
                                                 <select
@@ -375,34 +362,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- Stage Progression Guardrail Alert when enquiries are open -->
-                                    <div v-if="hasOpenEnquiries && nextStage && ['won', 'lost'].includes(nextStage.code)" class="mb-4 rounded-xl border border-amber-300/80 bg-amber-50/80 p-3.5 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200 flex items-start gap-2.5 shadow-2xs">
-                                        <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                                        </svg>
-                                        <div class="flex-1 min-w-0">
-                                            <h4 class="text-sm font-semibold text-amber-900 dark:text-amber-200">
-                                                Stage Progression Guardrail
-                                            </h4>
-                                            <p class="mt-1 text-xs text-amber-800 dark:text-amber-300 leading-relaxed font-normal">
-                                                All enquiries on this lead must be updated to <span class="font-semibold text-amber-950 dark:text-white">Closed - Won</span> or <span class="font-semibold text-amber-950 dark:text-white">Closed - Lost</span> before moving this lead to the @{{ nextStage.name }} stage.
-                                            </p>
-
-                                            <div class="mt-2.5">
-                                                <button
-                                                    type="button"
-                                                    class="secondary-button inline-flex items-center gap-1.5 !px-3 !py-1.5 text-xs font-semibold text-amber-900 border-amber-300 bg-white hover:bg-amber-100 hover:text-amber-950 dark:bg-gray-900 dark:text-amber-200 dark:border-amber-800 dark:hover:bg-amber-950/60 transition-all cursor-pointer shadow-2xs"
-                                                    @click="navigateToAuuraTab"
-                                                >
-                                                    <svg class="w-3.5 h-3.5 text-current shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-                                                    </svg>
-                                                    Close Enquiries 
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-
                                     <!-- Won Stage Controls -->
                                     <template v-if="nextStage.code == 'won'">
                                         <!-- Partner Pipeline Onboarding Contact Fields (Only show if email or phone is missing) -->
@@ -414,18 +373,18 @@
                                                         Partner Contact Details
                                                     </span>
                                                     <span class="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-brandColor dark:bg-blue-900 dark:text-blue-200">
-                                                        Required for Auura Onboarding
+                                                        Required for Onboarding
                                                     </span>
                                                 </div>
                                                 <p class="text-[11px] text-gray-600 dark:text-gray-300 mb-3">
                                                     <span v-if="isMissingPartnerEmail && isMissingPartnerPhone">
-                                                        Both Email and a 10-digit Mobile Number are required to onboard this partner in Auura. Please fill them below.
+                                                        Both Email and a 10-digit Mobile Number are required to onboard this partner. Please fill them below.
                                                     </span>
                                                     <span v-else-if="isMissingPartnerEmail">
-                                                        Partner Email is missing and required to onboard this partner in Auura. Please enter it below.
+                                                        Partner Email is missing and required to onboard this partner. Please enter it below.
                                                     </span>
                                                     <span v-else-if="isMissingPartnerPhone">
-                                                        Partner Mobile Number is missing and required to onboard this partner in Auura. Please enter it below.
+                                                        Partner Mobile Number is missing and required to onboard this partner. Please enter it below.
                                                     </span>
                                                 </p>
 
@@ -749,9 +708,6 @@
                                         >
                                             <td class="px-3 py-2.5 font-medium text-gray-900 dark:text-white">
                                                 @{{ scheme.name }}
-                                                <div v-if="scheme.auura_scheme_id" class="text-[11px] font-mono text-gray-400">
-                                                    ID: @{{ scheme.auura_scheme_id }}
-                                                </div>
                                             </td>
                                             <td class="px-3 py-2.5 text-gray-600 dark:text-gray-400">
                                                 @{{ scheme.partner_name || '-' }}
@@ -904,8 +860,6 @@
 
                     debounceTimeout: null,
 
-                    enquiries: @json($lead->enquiry_schemes ?? []),
-
                     personEmail: @json($primaryEmail ?? ''),
 
                     personPhone: @json($primaryPhone ?? ''),
@@ -917,10 +871,6 @@
             },
 
             mounted() {
-                if (window.__AUURA_ENQUIRIES_CACHE__ && window.__AUURA_ENQUIRIES_CACHE__['{{ $lead->id }}']) {
-                    this.enquiries = window.__AUURA_ENQUIRIES_CACHE__['{{ $lead->id }}'];
-                }
-
                 if (window.__LEAD_USER_ID__ && !this.leadUserId) {
                     this.leadUserId = window.__LEAD_USER_ID__;
                 }
@@ -970,37 +920,6 @@
                     if (!exists) {
                         this.products.push(product);
                     }
-                    if (this.nextStage && this.nextStage.code === 'won' && this.products.length && !this.nextStage.lead_value) {
-                        const total = this.products.reduce((acc, p) => acc + parseFloat(p.chit_value || p.price || p.amount || 0), 0);
-                        if (total > 0) this.nextStage.lead_value = total;
-                    }
-                });
-
-                this.$emitter.on('auura-enquiry-status-updated', (payload) => {
-                    if (payload && payload.lead_user_id) {
-                        this.leadUserId = payload.lead_user_id;
-                        window.__LEAD_USER_ID__ = payload.lead_user_id;
-                    }
-
-                    if (this.enquiries && Array.isArray(this.enquiries)) {
-                        const found = this.enquiries.find(e => e.id == payload.enquiry_id);
-                        if (found) {
-                            found.status = payload.status;
-                        } else {
-                            this.enquiries.push({ id: payload.enquiry_id, status: payload.status });
-                        }
-                    }
-
-                    if (payload.products && Array.isArray(payload.products)) {
-                        this.products = payload.products;
-                    } else if (payload.assigned_product) {
-                        if (!this.products) this.products = [];
-                        const exists = this.products.some(p => (p.product_id && p.product_id === payload.assigned_product.product_id) || p.id === payload.assigned_product.id);
-                        if (!exists) {
-                            this.products.push(payload.assigned_product);
-                        }
-                    }
-
                     if (this.nextStage && this.nextStage.code === 'won' && this.products.length && !this.nextStage.lead_value) {
                         const total = this.products.reduce((acc, p) => acc + parseFloat(p.chit_value || p.price || p.amount || 0), 0);
                         if (total > 0) this.nextStage.lead_value = total;
@@ -1362,31 +1281,6 @@
                         return;
                     }
 
-                    // Dynamically synchronize any scheme assigned via Closed - Won enquiry
-                    if (this.enquiries && Array.isArray(this.enquiries)) {
-                        const wonEnquiries = this.enquiries.filter(e => e.status === 'Closed - Won' && e.scheme_id);
-                        if (wonEnquiries.length > 0) {
-                            if (!this.products) this.products = [];
-                            wonEnquiries.forEach(e => {
-                                const exists = this.products.some(p => 
-                                    (p.product_id && (p.product_id === e.scheme_id || p.product_id == e.id)) || 
-                                    (p.auura_scheme_id && p.auura_scheme_id === e.scheme_id)
-                                );
-                                if (!exists) {
-                                    this.products.push({
-                                        product_id: e.scheme_id,
-                                        auura_scheme_id: e.scheme_id,
-                                        name: e.scheme_name || 'Chit Scheme',
-                                        partner_name: e.partner_name,
-                                        chit_value: e.chit_value || 0,
-                                        price: e.chit_value || 0,
-                                        amount: e.chit_value || 0,
-                                    });
-                                }
-                            });
-                        }
-                    }
-
                     this.stageModalError = null;
                     this.nextStage = { ...stage };
 
@@ -1516,11 +1410,7 @@
 
                 isSchemeSelected(scheme) {
                     if (!this.products || !this.products.length) return false;
-                    return this.products.some(p => 
-                        p.product_id == scheme.id || 
-                        p.id == scheme.id || 
-                        (scheme.auura_scheme_id && (p.auura_scheme_id == scheme.auura_scheme_id || p.product_id == scheme.auura_scheme_id))
-                    );
+                    return this.products.some(p => p.product_id == scheme.id || p.id == scheme.id);
                 },
 
                 selectAndAssignScheme(scheme) {
@@ -1538,7 +1428,6 @@
                         auction_method: scheme.auction_method || null,
                         chit_value: scheme.chit_value || null,
                         start_date: scheme.start_date || null,
-                        auura_scheme_id: scheme.auura_scheme_id || null,
                     })
                     .then(response => {
                         const newProduct = {
@@ -1553,20 +1442,18 @@
                             auction_method: scheme.auction_method || null,
                             chit_value: scheme.chit_value || null,
                             start_date: scheme.start_date || null,
-                            auura_scheme_id: scheme.auura_scheme_id || null,
-                            auura_assignment_id: response.data.data.auura_assignment_id || null,
                         };
 
                         if (!this.products) this.products = [];
                         const exists = this.products.some(p => 
-                            (p.product_id && (p.product_id == scheme.id || (scheme.auura_scheme_id && p.auura_scheme_id == scheme.auura_scheme_id))) || 
+                            (p.product_id && p.product_id == scheme.id) || 
                             p.id == response.data.data.id
                         );
                         if (!exists) {
                             this.products.push(newProduct);
                         } else {
                             const idx = this.products.findIndex(p => 
-                                (p.product_id && (p.product_id == scheme.id || (scheme.auura_scheme_id && p.auura_scheme_id == scheme.auura_scheme_id))) || 
+                                (p.product_id && p.product_id == scheme.id) || 
                                 p.id == response.data.data.id
                             );
                             if (idx !== -1) {
@@ -1724,7 +1611,7 @@
                             this.$emitter.emit('lead-agent-updated', payload);
                             this.$emitter.emit('add-flash', {
                                 type: 'success',
-                                message: userName ? 'Auura Agent assigned to ' + userName : 'Agent assigned.',
+                                message: userName ? 'Sales Agent assigned to ' + userName : 'Agent assigned.',
                             });
                         }
                         if (window.emitter) {
@@ -1737,27 +1624,6 @@
                         if (this.$emitter) {
                             this.$emitter.emit('add-flash', { type: 'error', message: msg });
                         }
-                    });
-                },
-
-                navigateToAuuraTab() {
-                    this.$refs.stageUpdateModal.close();
-
-                    this.$emitter.emit('change-activity-tab', 'auura_app');
-
-                    this.$nextTick(() => {
-                        const auuraTabBtn = document.querySelector('[data-tab-name="auura_app"]');
-                        if (auuraTabBtn) {
-                            auuraTabBtn.click();
-                        }
-
-                        setTimeout(() => {
-                            const targetElement = document.getElementById('auura-guardrail-banner')
-                                || document.querySelector('[data-tab-name="auura_app"]');
-                            if (targetElement) {
-                                targetElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            }
-                        }, 150);
                     });
                 },
             },

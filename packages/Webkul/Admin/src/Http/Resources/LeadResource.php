@@ -117,19 +117,9 @@ class LeadResource extends JsonResource
                     'start_date' => $leadProduct->product?->start_date ? Carbon::parse($leadProduct->product->start_date)->format('d M Y') : null,
                     'price' => $leadProduct->price,
                     'amount' => $leadProduct->amount,
-                    'auura_scheme_id' => $leadProduct->product?->auura_scheme_id,
-                    'auura_assignment_id' => $leadProduct->auura_assignment_id,
                 ];
             })->values(),
             'active_viewers' => array_values($activeViewers),
-            'enquiry_schemes' => $this->enquiry_schemes ? $this->enquiry_schemes->map(fn ($e) => [
-                'id' => $e->id,
-                'status' => $e->status,
-                'scheme_name' => $e->scheme_name,
-                'scheme_id' => $e->scheme_id,
-                'plan' => $e->plan,
-                'chit_value' => $e->chit_value,
-            ])->values() : [],
         ];
     }
 }

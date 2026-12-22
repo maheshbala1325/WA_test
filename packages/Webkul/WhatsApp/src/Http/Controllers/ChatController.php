@@ -18,6 +18,8 @@ use Webkul\Lead\Models\Stage;
 use Webkul\WhatsApp\Models\WhatsAppMessage;
 use Webkul\WhatsApp\Services\WhatsAppMediaService;
 use Webkul\WhatsApp\Services\WhatsAppService;
+use Webkul\WhatsAppBroadcast\Models\WhatsAppTemplate;
+use Webkul\WhatsAppBroadcast\Services\TemplateComponentBuilder;
 
 class ChatController extends Controller
 {
@@ -80,7 +82,13 @@ class ChatController extends Controller
             ]);
         }
 
-        return view('whatsapp::admin.index');
+        $approvedTemplates = WhatsAppTemplate::whereRaw('UPPER(status) = ?', ['APPROVED'])
+            ->orderBy('name')
+            ->get(['id', 'name', 'language', 'category', 'status', 'body', 'components']);
+
+        return view('whatsapp::admin.index', [
+            'approvedTemplates' => $approvedTemplates,
+        ]);
     }
 
     /**
@@ -278,6 +286,9 @@ class ChatController extends Controller
             'body' => 'nullable|string',
             'type' => 'nullable|string|in:text,template,image,document,audio,video',
             'template_name' => 'nullable|string',
+            'language_code' => 'nullable|string|max:20',
+            'template_params' => 'nullable|array',
+            'template_components' => 'nullable|array',
             'file' => 'nullable|file|max:51200',
         ]);
 
@@ -497,10 +508,45 @@ class ChatController extends Controller
                 $body = $file->getClientOriginalName();
             }
         } elseif ($type === 'template') {
-            $templateName = $data['template_name'] ?? 'hello_world';
-            $languageCode = $data['language_code'] ?? 'en_US';
-            $result = $this->whatsAppService->sendTemplate($normalizedTo, $templateName, $languageCode);
-            $body = 'Template: '.$templateName;
+            $templateName = trim((string) ($data['template_name'] ?? ''));
+
+            if ($templateName === '') {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Please select or enter an approved template name.',
+                ], 422);
+            }
+
+            $requestedLang = filled($data['language_code'] ?? null)
+                ? trim((string) $data['language_code'])
+                : null;
+
+            $template = ($requestedLang
+                ? WhatsAppTemplate::where('name', $templateName)->where('language', $requestedLang)->first()
+                : null)
+                ?? WhatsAppTemplate::where('name', $templateName)->whereRaw('UPPER(status) = ?', ['APPROVED'])->first()
+                ?? WhatsAppTemplate::where('name', $templateName)->first();
+
+            $languageCode = $requestedLang ?: ($template?->language ?: 'en_US');
+
+            $sendComponents = app(TemplateComponentBuilder::class)->build(
+                $template,
+                $data['template_params'] ?? [],
+                $data['template_components'] ?? []
+            );
+
+            $result = $this->whatsAppService->sendTemplate(
+                $normalizedTo,
+                $templateName,
+                $languageCode,
+                $sendComponents
+            );
+
+            $body = $this->formatTemplateMessageBody(
+                $template,
+                $templateName,
+                $data['template_params'] ?? []
+            );
         } else {
             $result = $this->whatsAppService->sendText($normalizedTo, $body);
         }
@@ -566,7 +612,123 @@ class ChatController extends Controller
         return response()->json([
             'ok' => $result['ok'],
             'message' => $messageData,
+            'error' => ! $result['ok']
+                ? (data_get($result, 'body.error.error_user_msg')
+                    ?: data_get($result, 'body.error.message')
+                    ?: ($result['error'] ?? 'Failed to send WhatsApp message.'))
+                : null,
             'updated_contact_number' => $updatedContactNumber,
         ], $result['ok'] ? 200 : 422);
+    }
+
+    /**
+     * Format a readable chat log body for a sent template message.
+     */
+    protected function formatTemplateMessageBody(?WhatsAppTemplate $template, string $templateName, array $templateParams = []): string
+    {
+        $bodyText = trim((string) ($template?->body ?? ''));
+        if ($bodyText === '') {
+            return 'Template: '.$templateName;
+        }
+
+        $bodyParams = is_array($templateParams['body'] ?? null) ? $templateParams['body'] : [];
+        if (! empty($bodyParams)) {
+            $bodyText = preg_replace_callback('/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/', function ($matches) use ($bodyParams) {
+                $key = $matches[1];
+
+                return array_key_exists($key, $bodyParams) && trim((string) $bodyParams[$key]) !== ''
+                    ? trim((string) $bodyParams[$key])
+                    : $matches[0];
+            }, $bodyText) ?: $bodyText;
+        }
+
+        return "Template ({$templateName}):\n{$bodyText}";
+    }
+
+    /**
+     * Global Mega Search endpoint for WhatsApp conversations.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('query', ''));
+        if (mb_strlen($query) < 2) {
+            return response()->json(['data' => []]);
+        }
+
+        $like = '%'.addcslashes($query, '%_\\').'%';
+
+        // Match customer names/numbers first so searching by name finds their chat even if Person is not linked.
+        $customerByPeer = [];
+        $matchedCustomerPeers = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('customers')) {
+            $customers = \Illuminate\Support\Facades\DB::table('customers')
+                ->select(['name', 'mobile_number'])
+                ->whereNotNull('mobile_number')
+                ->get();
+
+            $lowerQuery = mb_strtolower($query);
+            foreach ($customers as $c) {
+                $digits = preg_replace('/\D+/', '', (string) $c->mobile_number);
+                if ($digits === '') {
+                    continue;
+                }
+                $peer10 = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
+                if (! isset($customerByPeer[$peer10])) {
+                    $customerByPeer[$peer10] = (string) $c->name;
+                }
+                if (
+                    str_contains(mb_strtolower((string) $c->name), $lowerQuery)
+                    || str_contains((string) $c->mobile_number, $query)
+                ) {
+                    $matchedCustomerPeers[] = $peer10;
+                }
+            }
+        }
+
+        $matchedCustomerPeers = array_values(array_unique($matchedCustomerPeers));
+
+        $msgQuery = WhatsAppMessage::query()
+            ->where(function ($q) use ($like, $matchedCustomerPeers) {
+                $q->where('from_number', 'like', $like)
+                    ->orWhere('to_number', 'like', $like)
+                    ->orWhere('body', 'like', $like);
+
+                foreach ($matchedCustomerPeers as $peer) {
+                    $q->orWhere('from_number', 'like', "%{$peer}%")
+                        ->orWhere('to_number', 'like', "%{$peer}%");
+                }
+            })
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(80)
+            ->get();
+
+        $grouped = $msgQuery->groupBy(function ($msg) {
+            $raw = $msg->direction === 'inbound' ? $msg->from_number : $msg->to_number;
+            $clean = preg_replace('/\D/', '', (string) $raw);
+
+            return strlen($clean) >= 10 ? substr($clean, -10) : ($clean ?: 'unknown');
+        });
+
+        $items = $grouped->take(10)->map(function ($msgs, $phone10) use ($customerByPeer) {
+            $lastMsg = $msgs->first();
+            $rawPhone = $lastMsg->direction === 'inbound' ? $lastMsg->from_number : $lastMsg->to_number;
+            $displayName = $customerByPeer[$phone10] ?? null;
+
+            if (! $displayName && ! empty($lastMsg->person_id)) {
+                $displayName = Person::where('id', $lastMsg->person_id)->value('name');
+            }
+
+            return [
+                'phone_10'     => $phone10,
+                'phone_number' => (string) $rawPhone,
+                'contact_name' => $displayName ?: (string) $rawPhone,
+                'last_message' => $lastMsg->body ?: ($lastMsg->type ? '['.ucfirst($lastMsg->type).']' : ''),
+                'last_time'    => $lastMsg->created_at ? $lastMsg->created_at->diffForHumans() : '',
+                'direction'    => $lastMsg->direction,
+            ];
+        })->values();
+
+        return response()->json(['data' => $items]);
     }
 }

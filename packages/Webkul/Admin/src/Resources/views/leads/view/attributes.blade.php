@@ -16,11 +16,11 @@
     $isSuperAdmin = $currentUser?->role?->permission_type === 'all';
     $isLeadTypeLocked = ! empty($lead->lead_type_id) || ($lead->pipeline && ! $lead->pipeline->is_default);
 
-    // 1. About Lead: Auura Agent, Lead Source (Lead Type handled separately with lock)
+    // 1. About Lead: Sales Agent, Lead Source (Lead Type handled separately with lock)
     $universalCodesPart1 = ['user_id'];
     $universalCodesPart2 = ['lead_source_id'];
 
-    // 2. Customer Profile: Customer ID, Intent, Occupation, Monthly Income, Call Dates, Auura Services
+    // 2. Customer Profile: Customer ID, Intent, Occupation, Monthly Income, Call Dates, Service Interest
     $customerCodes = [
         'existing_customer_id',
         'scheme_intent',
@@ -33,7 +33,6 @@
         'first_call_date',
         'last_call_date',
         'primary_service_interest',
-        'auura_services',
     ];
 
     // 3. Partner Profile: Partner ID, Partner Agency Name, Address, Branches, Years of service, Commission, Commission Percentage, Preferred customer
@@ -115,7 +114,7 @@
             return [
                 'id' => $u->id,
                 'name' => $u->name,
-                'is_admin' => $u->role?->permission_type === 'all' || in_array(strtolower($u->name), ['admin', 'auura admin']),
+                'is_admin' => $u->role?->permission_type === 'all' || strtolower($u->name) === 'admin',
                 'groups' => $u->groups->pluck('name', 'id')->toArray(),
                 'group_ids' => $u->groups->pluck('id')->map(fn ($id) => (int) $id)->toArray(),
             ];
@@ -175,9 +174,9 @@
                             </div>
                         </div>
 
-                        <!-- 2. Auura Agent (Dropdown Selector) -->
+                        <!-- 2. Sales Agent (Dropdown Selector) -->
                         <div class="grid grid-cols-[1fr_2fr] items-center gap-1 mb-2">
-                            <div class="label min-w-0 dark:text-white">Auura Agent</div>
+                            <div class="label min-w-0 dark:text-white">Sales Agent</div>
                             <div class="min-w-0 break-words font-medium dark:text-white">
                                 <v-lead-agent-selector
                                     :lead-id="{{ $lead->id }}"
@@ -231,7 +230,7 @@
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border shadow-2xs"
                                             style="background-color: #eff6ff !important; color: #1e40af; border-color: #bfdbfe;"
                                         >
-                                            <span>{{ $lead->source?->name ?? 'Auura App' }}</span>
+                                            <span>{{ $lead->source?->name ?? 'Web Form' }}</span>
                                             <svg class="w-3.5 h-3.5 text-current shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" title="Source cannot be modified once set">
                                                 <rect x="5" y="11" width="14" height="10" rx="2" />
                                                 <path d="M8 11V7a4 4 0 0 1 8 0v4" />
@@ -533,7 +532,7 @@
                 @click="showDropdown = !showDropdown"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-semibold transition-all cursor-pointer shadow-2xs hover:border-blue-500 hover:text-blue-600"
                 :style="userName ? 'background-color: #eff6ff !important; color: #1e40af; border-color: #bfdbfe;' : 'background-color: #f9fafb !important; color: #374151; border: 1px dashed #d1d5db;'"
-                title="Click to assign Auura Agent"
+                title="Click to assign Sales Agent"
             >
                 <span>@{{ userName || 'Click to set' }}</span>
                 <span class="text-[10px] text-gray-400">▼</span>
@@ -546,7 +545,7 @@
                 class="absolute left-0 top-full mt-1.5 w-60 rounded-lg border border-gray-200 dark:border-gray-700 py-1.5 dark:!bg-gray-900"
             >
                 <div class="px-3 py-1.5 text-[11px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-800 flex items-center justify-between" style="background-color: #f9fafb !important;">
-                    <span>Assign Auura Agent</span>
+                    <span>Assign Sales Agent</span>
                     <span v-if="branchName" class="text-[10px] text-blue-600 font-semibold normal-case">(@{{ branchName }})</span>
                 </div>
 
@@ -1020,7 +1019,7 @@
                             this.$emitter.emit('lead-agent-updated', payload);
                             this.$emitter.emit('add-flash', {
                                 type: 'success',
-                                message: newName ? 'Auura Agent assigned to ' + newName : 'Lead unassigned.'
+                                message: newName ? 'Sales Agent assigned to ' + newName : 'Lead unassigned.'
                             });
                         }
                         if (window.emitter) {
@@ -1029,7 +1028,7 @@
                     })
                     .catch((error) => {
                         this.isSaving = false;
-                        const msg = error.response?.data?.message || 'Error updating Auura Agent.';
+                        const msg = error.response?.data?.message || 'Error updating Sales Agent.';
                         if (this.$emitter) {
                             this.$emitter.emit('add-flash', {
                                 type: 'error',

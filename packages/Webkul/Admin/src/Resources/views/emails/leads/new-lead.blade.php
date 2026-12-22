@@ -63,7 +63,7 @@
             style="display: inline-block; background-color: #2563EB; color: #FFFFFF; font-weight: 600; font-size: 14px; padding: 12px 28px; border-radius: 6px; text-decoration: none; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);"
             target="_blank"
         >
-            View Lead in AUURA CRM ➔
+            View Lead in {{ config('app.name', 'CRM') }} ➔
         </a>
     </div>
 </x-admin::emails.layout>

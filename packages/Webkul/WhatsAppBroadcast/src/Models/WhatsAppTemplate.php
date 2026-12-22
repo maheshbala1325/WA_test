@@ -15,6 +15,7 @@ class WhatsAppTemplate extends Model implements WhatsAppTemplateContract
         'language',
         'category',
         'status',
+        'rejected_reason',
         'body',
         'components',
         'synced_at',

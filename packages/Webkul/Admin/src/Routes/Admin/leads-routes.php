@@ -57,7 +57,6 @@ Route::controller(LeadController::class)->prefix('leads')->group(function () {
     Route::put('product/{lead_id}', 'addProduct')->name('admin.leads.product.add');
 
     Route::get('kanban/look-up', [LeadController::class, 'kanbanLookup'])->name('admin.leads.kanban.look_up');
-    Route::put('{id}/enquiry-schemes/{enquiryId}/status', 'updateEnquirySchemeStatus')->name('admin.leads.enquiry_schemes.update_status');
 
     Route::controller(ActivityController::class)->prefix('{id}/activities')->group(function () {
         Route::get('', 'index')->name('admin.leads.activities.index');

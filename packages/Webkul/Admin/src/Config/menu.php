@@ -24,7 +24,7 @@ return [
     ],
 
     /**
-     * Quotes (Hidden for Auura CRM).
+     * Quotes (Hidden).
      */
     // [
     //     'key'        => 'quotes',

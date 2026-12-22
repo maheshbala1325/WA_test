@@ -507,4 +507,39 @@ class CustomerController extends Controller
 
         return strlen($digits) >= 10 ? substr($digits, -10) : $digits;
     }
+
+    /**
+     * Global Mega Search endpoint for customers.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('query', ''));
+        if (mb_strlen($query) < 2) {
+            return response()->json(['data' => []]);
+        }
+
+        $like = '%'.addcslashes($query, '%_\\').'%';
+
+        $customers = Customer::query()
+            ->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                    ->orWhere('mobile_number', 'like', $like)
+                    ->orWhere('location', 'like', $like)
+                    ->orWhere('address', 'like', $like);
+            })
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get(['id', 'name', 'mobile_number', 'location', 'address', 'last_visit']);
+
+        return response()->json([
+            'data' => $customers->map(fn (Customer $c) => [
+                'id'            => $c->id,
+                'name'          => $c->name,
+                'mobile_number' => $c->mobile_number,
+                'location'      => $c->location,
+                'address'       => $c->address,
+                'last_visit'    => $c->last_visit?->format('Y-m-d H:i'),
+            ])->values(),
+        ]);
+    }
 }

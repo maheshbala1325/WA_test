@@ -52,6 +52,11 @@
         rel="stylesheet"
     />
 
+    <link
+        rel="stylesheet"
+        href="{{ asset('css/attio-shadcn.css') }}?v={{ @filemtime(public_path('css/attio-shadcn.css')) ?: '1' }}"
+    />
+
     @php
         $adminLogo = core()->getConfigData('general.general.admin_logo.logo_image');
     @endphp
@@ -94,8 +99,6 @@
         {!! core()->getConfigData('general.content.custom_scripts.custom_css') !!}
     </style>
 
-    <script src="{{ asset('js/jssip.min.js') }}"></script>
-
     {!! view_render_event('admin.layout.head.after') !!}
 </head>
 
@@ -112,10 +115,7 @@
         <!-- Confirm Modal Blade Component -->
         <x-admin::modal.confirm />
 
-        <!-- Softphone Floating Widget Component -->
         @if (auth()->guard('user')->check())
-            @include('voip::softphone.widget')
-            
             <!-- Reminder Floating Notifier -->
             <x-admin::reminders.notifier />
         @endif
@@ -141,9 +141,9 @@
                 $showPoweredBy = (bool) core()->getConfigData('general.settings.footer.show');
             @endphp
 
-            <div class="flex min-h-[calc(100vh-62px)] max-w-full flex-1 flex-col bg-gray-100 pt-3 transition-all duration-300 dark:bg-gray-950">
+            <div class="attio-main-canvas flex max-w-full flex-1 flex-col bg-gray-100 transition-all duration-300 dark:bg-gray-950">
                 <!-- Page Content Blade Component -->
-                <div class="px-4 {{ $showPoweredBy ? 'pb-[72px]' : 'pb-4' }} transition-all duration-300 lg:ltr:pl-[215px] lg:group-[.sidebar-collapsed]/container:ltr:pl-[85px] lg:rtl:pr-[215px] lg:group-[.sidebar-collapsed]/container:rtl:pr-[85px]">
+                <div class="attio-page-content {{ $showPoweredBy ? 'has-footer' : '' }} transition-all duration-300">
                     {{ $slot }}
                 </div>
 

@@ -7,7 +7,6 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Webkul\DataGrid\DataGrid;
-use Webkul\Product\Services\AuuraSchemeService;
 
 class ProductDataGrid extends DataGrid
 {
@@ -37,8 +36,6 @@ class ProductDataGrid extends DataGrid
      */
     public function prepareQueryBuilder(): Builder
     {
-        $activeSchemeIds = app(AuuraSchemeService::class)->getActiveSchemeExternalIds();
-
         $queryBuilder = DB::table('products')
             ->select(
                 'products.id',
@@ -49,17 +46,11 @@ class ProductDataGrid extends DataGrid
                 'products.auction_method',
                 'products.start_date',
                 'products.max_ceiling_value',
-                'products.min_ceiling_value',
-                'products.auura_scheme_id'
-            )
-            ->whereNotNull('products.auura_scheme_id');
+                'products.min_ceiling_value'
+            );
 
         if (Schema::hasColumn('products', 'status')) {
             $queryBuilder->where('products.status', 'ACTIVE');
-        }
-
-        if (! empty($activeSchemeIds)) {
-            $queryBuilder->whereIn('products.auura_scheme_id', $activeSchemeIds);
         }
 
         $this->addFilter('id', 'products.id');

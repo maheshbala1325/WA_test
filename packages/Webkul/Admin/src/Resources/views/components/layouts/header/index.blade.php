@@ -1,30 +1,31 @@
-<header class="sticky top-0 z-[10001] flex items-center justify-between gap-1 border-b border-gray-300 bg-white px-4 py-2.5 transition-all dark:border-gray-800 dark:bg-gray-900" style="min-width: max-content;">  
-    <!-- logo -->
-    <div class="flex items-center gap-1.5">
+<header class="attio-header sticky top-0 z-[10001] flex items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 transition-all dark:border-gray-800 dark:bg-gray-900" style="min-width: max-content;">
+    <!-- Logo -->
+    <div class="flex items-center gap-2.5">
         <!-- Sidebar Menu -->
         <x-admin::layouts.sidebar.mobile />
-        
-        <a href="{{ route('admin.dashboard.index') }}">
+
+        <a href="{{ route('admin.dashboard.index') }}" class="flex items-center gap-2.5 group focus:outline-none">
             @if ($logo = core()->getConfigData('general.general.admin_logo.logo_image'))
                 <img
-                    class="h-10"
+                    class="h-8 max-w-[160px] object-contain"
                     src="{{ Storage::url($logo) }}"
-                    alt="{{ config('app.name') }}"
+                    alt="Kick start by KADIT"
                 />
             @else
-                <img
-                    class="h-10 max-sm:hidden"
-                    src="{{ request()->cookie('dark_mode') ? vite()->asset('images/dark-logo.svg') : vite()->asset('images/logo.svg') }}"
-                    id="logo-image"
-                    alt="{{ config('app.name') }}"
-                />
-
-                <img
-                    class="h-10 sm:hidden"
-                    src="{{ request()->cookie('dark_mode') ? vite()->asset('images/mobile-dark-logo.svg') : vite()->asset('images/mobile-light-logo.svg') }}"
-                    id="logo-image"
-                    alt="{{ config('app.name') }}"
-                />
+                <span class="attio-brand-mark">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 4v16" />
+                        <path d="M18 4L9 12l9 8" />
+                    </svg>
+                </span>
+                <span class="flex flex-col max-sm:hidden">
+                    <span class="attio-brand-title">
+                        Kick start
+                    </span>
+                    <span class="attio-brand-sub">
+                        by KADIT
+                    </span>
+                </span>
             @endif
         </a>
     </div>
@@ -61,14 +62,14 @@
                 @endphp
 
                 @if ($user?->image)
-                    <button class="flex h-9 w-9 cursor-pointer overflow-hidden rounded-full hover:opacity-80 focus:opacity-80">
+                    <button class="flex h-8 w-8 cursor-pointer overflow-hidden rounded-full border border-gray-200 hover:opacity-85 focus:outline-none dark:border-gray-700">
                         <img
                             src="{{ $user->image_url }}"
                             class="h-full w-full object-cover"
                         />
                     </button>
                 @else
-                    <button class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-violet-100 font-bold text-xs text-violet-700 hover:opacity-90 transition-all shadow-2xs dark:bg-violet-950/80 dark:text-violet-300">
+                    <button class="attio-avatar-btn focus:outline-none">
                         {{ $userInitials }}
                     </button>
                 @endif

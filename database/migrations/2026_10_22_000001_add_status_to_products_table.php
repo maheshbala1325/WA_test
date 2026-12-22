@@ -13,7 +13,7 @@ return new class extends Migration
     {
         if (! Schema::hasColumn('products', 'status')) {
             Schema::table('products', function (Blueprint $table) {
-                $table->string('status')->default('ACTIVE')->index()->after('auura_scheme_id');
+                $table->string('status')->default('ACTIVE')->index()->after('price');
             });
         }
     }

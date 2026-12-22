@@ -119,8 +119,8 @@
                                     <th class="px-3.5 py-3 whitespace-nowrap">Last Call Date</th>
                                     <th class="px-3.5 py-3 whitespace-nowrap">Link Shared</th>
 
-                                    <!-- 6. Auura Services Fields -->
-                                    <th class="px-3.5 py-3 whitespace-nowrap">Auura Services</th>
+                                    <!-- 6. Service Fields -->
+                                    <th class="px-3.5 py-3 whitespace-nowrap">Service Interest</th>
                                     <th class="px-3.5 py-3 whitespace-nowrap">Chit Type</th>
                                     <th class="px-3.5 py-3 whitespace-nowrap">Chit Value</th>
                                     <th class="px-3.5 py-3 whitespace-nowrap">Chit Duration</th>
@@ -235,7 +235,7 @@
                                         <span v-else class="text-gray-400">-</span>
                                     </td>
 
-                                    <!-- 6. Auura Services Fields -->
+                                    <!-- 6. Service Fields -->
                                     <td class="px-3.5 py-2.5 whitespace-nowrap text-gray-700 dark:text-gray-300 font-medium">@{{ lead.service_interest }}</td>
                                     <td class="px-3.5 py-2.5 whitespace-nowrap text-gray-600 dark:text-gray-300">@{{ lead.chit_type }}</td>
                                     <td class="px-3.5 py-2.5 whitespace-nowrap font-medium">@{{ lead.chit_value }}</td>

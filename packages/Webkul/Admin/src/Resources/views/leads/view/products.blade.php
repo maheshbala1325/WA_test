@@ -118,7 +118,7 @@
                             :key="index"
                             class="border-b border-gray-200 align-middle hover:bg-gray-50/50 dark:border-gray-800 dark:hover:bg-gray-900/50 text-xs"
                         >
-                            <!-- Scheme Name & Auura ID -->
+                            <!-- Scheme Name -->
                             <x-admin::table.td class="!px-4 min-w-[220px]">
                                 <div>
                                     <a 
@@ -128,9 +128,6 @@
                                     >
                                         @{{ product.name || '-' }}
                                     </a>
-                                    <div v-if="product.auura_scheme_id" class="text-xs font-mono text-gray-500 mt-0.5">
-                                        ID: @{{ product.auura_scheme_id }}
-                                    </div>
                                 </div>
                             </x-admin::table.td>
 
@@ -159,16 +156,9 @@
                                 @{{ product.start_date || '--' }}
                             </x-admin::table.td>
 
-                            <!-- Assignment ID -->
+                            <!-- Status -->
                             <x-admin::table.td class="!px-4 text-center min-w-[160px]">
-                                <span v-if="product.auura_assignment_id" class="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 font-mono text-xs font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800" title="Auura Assignment ID">
-                                    <i class="icon-done text-[10px]"></i>
-                                    @{{ product.auura_assignment_id }}
-                                </span>
-                                <span v-else-if="product.auura_scheme_id" class="inline-flex items-center rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-300 border border-amber-200">
-                                    ⏳ Pending Won Stage
-                                </span>
-                                <span v-else class="text-xs text-gray-400">
+                                <span class="text-xs text-gray-400">
                                     --
                                 </span>
                             </x-admin::table.td>
@@ -476,17 +466,6 @@
                         this.products.push(product);
                     }
                 });
-
-                this.$emitter.on('auura-enquiry-status-updated', (payload) => {
-                    if (payload.products && Array.isArray(payload.products)) {
-                        this.products = payload.products.filter(p => ! ! p.product_id);
-                    } else if (payload.assigned_product && payload.assigned_product.product_id) {
-                        const exists = this.products.some(p => p.product_id === payload.assigned_product.product_id || p.id === payload.assigned_product.id);
-                        if (!exists) {
-                            this.products.push(payload.assigned_product);
-                        }
-                    }
-                });
             },
 
             methods: {
@@ -581,20 +560,12 @@
 
                 isSelected(scheme) {
                     if (!this.products || !this.products.length) return false;
-                    return this.products.some(p => 
-                        p.product_id == scheme.id || 
-                        p.id == scheme.id || 
-                        (scheme.auura_scheme_id && (p.auura_scheme_id == scheme.auura_scheme_id || p.product_id == scheme.auura_scheme_id))
-                    );
+                    return this.products.some(p => p.product_id == scheme.id || p.id == scheme.id);
                 },
 
                 toggleScheme(scheme) {
                     if (this.isSelected(scheme)) {
-                        const attached = this.products.find(p => 
-                            p.product_id == scheme.id || 
-                            p.id == scheme.id || 
-                            (scheme.auura_scheme_id && (p.auura_scheme_id == scheme.auura_scheme_id || p.product_id == scheme.auura_scheme_id))
-                        );
+                        const attached = this.products.find(p => p.product_id == scheme.id || p.id == scheme.id);
                         if (attached) {
                             this.removeProduct(attached);
                         }
@@ -626,7 +597,6 @@
                         auction_method: scheme.auction_method || null,
                         chit_value: scheme.chit_value || null,
                         start_date: scheme.start_date || null,
-                        auura_scheme_id: scheme.auura_scheme_id || null,
                     })
                     .then(response => {
                         const newProduct = {
@@ -641,20 +611,18 @@
                             auction_method: scheme.auction_method || null,
                             chit_value: scheme.chit_value || null,
                             start_date: scheme.start_date || null,
-                            auura_scheme_id: scheme.auura_scheme_id || null,
-                            auura_assignment_id: response.data.data.auura_assignment_id || null,
                         };
 
                         if (!this.products) this.products = [];
                         const exists = this.products.some(p => 
-                            (p.product_id && (p.product_id == scheme.id || (scheme.auura_scheme_id && p.auura_scheme_id == scheme.auura_scheme_id))) || 
+                            (p.product_id && p.product_id == scheme.id) || 
                             p.id == response.data.data.id
                         );
                         if (!exists) {
                             this.products.push(newProduct);
                         } else {
                             const idx = this.products.findIndex(p => 
-                                (p.product_id && (p.product_id == scheme.id || (scheme.auura_scheme_id && p.auura_scheme_id == scheme.auura_scheme_id))) || 
+                                (p.product_id && p.product_id == scheme.id) || 
                                 p.id == response.data.data.id
                             );
                             if (idx !== -1) {

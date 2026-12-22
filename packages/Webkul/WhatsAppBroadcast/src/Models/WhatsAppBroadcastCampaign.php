@@ -19,6 +19,7 @@ class WhatsAppBroadcastCampaign extends Model implements WhatsAppBroadcastCampai
         'sent_count',
         'delivered_count',
         'read_count',
+        'replied_count',
         'failed_count',
         'status',
         'created_by',

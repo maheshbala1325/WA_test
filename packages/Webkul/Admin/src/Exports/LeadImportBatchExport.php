@@ -71,8 +71,8 @@ class LeadImportBatchExport implements FromCollection, ShouldAutoSize, WithHeadi
             'Last Call Date',
             'Link Shared',
 
-            // 6. Auura Services Fields
-            'Auura Services',
+            // 6. Service Fields
+            'Service Interest',
             'Chit Type',
             'Chit Value',
             'Chit Duration (Months)',
@@ -285,7 +285,7 @@ class LeadImportBatchExport implements FromCollection, ShouldAutoSize, WithHeadi
                 $resolveLastCall($lead),
                 $resolveOption($lead->link_shared),
 
-                // 6. Auura Services Fields
+                // 6. Service Fields
                 $resolveOption($lead->primary_service_interest),
                 $resolveOption($lead->chit_type),
                 $formatPrice($lead->chit_value),

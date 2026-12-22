@@ -32,7 +32,7 @@
         $key = 'installer::app.seeders.attributes.'.$attribute->entity_type.'.'.str_replace('_', '-', $attribute->code);
         $label = trans($key);
         if ($attribute->code === 'user_id' || $label === $key) {
-            $label = $attribute->name ?: 'Auura Agent';
+            $label = $attribute->name ?: 'Sales Agent';
         }
     @endphp
 

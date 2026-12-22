@@ -42,7 +42,7 @@ class DataGridExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
     public function map(mixed $record): array
     {
         $pipelineName = strtolower($record->pipeline_name ?? '');
-        $service = strtolower($record->primary_service_interest ?? ($record->auura_services ?? ''));
+        $service = strtolower($record->primary_service_interest ?? '');
 
         $isChitLead = str_contains($pipelineName, 'chit') || str_contains($service, 'chit');
         $isLoanLead = str_contains($pipelineName, 'loan') || str_contains($service, 'loan');

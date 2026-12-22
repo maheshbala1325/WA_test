@@ -80,7 +80,7 @@
                             </button>
                         </template>
 
-                        <!-- Standard Dropdown for other mass actions (e.g. Assign Auura Agent) -->
+                        <!-- Standard Dropdown for other mass actions (e.g. Assign Sales Agent) -->
                         <x-admin::dropdown v-else class="rounded-lg dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 dark:focus:border-gray-400">
                             <x-slot:toggle>
                                 <button

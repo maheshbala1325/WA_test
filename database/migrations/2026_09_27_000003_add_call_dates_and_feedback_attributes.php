@@ -94,7 +94,7 @@ return new class extends Migration
             }
         }
 
-        // Push primary_service_interest (Auura Services) to sort_order 27
+        // Push primary_service_interest (Service Interest) to sort_order 27
         Attribute::where('code', 'primary_service_interest')
             ->where('entity_type', 'leads')
             ->update(['sort_order' => 27]);

@@ -1,5 +1,5 @@
 {
-    "name": "kadit/auura-crm",
+    "name": "kadit/wa-sales-crm",
     "type": "project",
     "description": "Kadit CRM",
     "keywords": [
@@ -86,9 +86,10 @@
             "Webkul\\WebForm\\": "packages/Webkul/WebForm/src",
             "Webkul\\WhatsApp\\": "packages/Webkul/WhatsApp/src",
             "Webkul\\WhatsAppBroadcast\\": "packages/Webkul/WhatsAppBroadcast/src",
+            "Webkul\\WhatsAppDashboard\\": "packages/Webkul/WhatsAppDashboard/src",
+            "Webkul\\WhatsAppTemplates\\": "packages/Webkul/WhatsAppTemplates/src",
             "Webkul\\Automation\\": "packages/Webkul/Automation/src",
-            "Webkul\\CustomerDatabase\\": "packages/Webkul/CustomerDatabase/src",
-            "Webkul\\VoIP\\": "packages/Webkul/VoIP/src"
+            "Webkul\\CustomerDatabase\\": "packages/Webkul/CustomerDatabase/src"
         }
     },
     "repositories": [

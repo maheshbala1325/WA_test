@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Log;
 use Webkul\Admin\Models\CrmNotification;
 use Webkul\Email\Models\Email;
 use Webkul\Lead\Contracts\Lead;
-use Webkul\Lead\Models\AuuraEnquiryScheme;
 use Webkul\User\Models\Group;
 use Webkul\User\Models\User;
 use Webkul\WhatsApp\Models\WhatsAppMessage;
@@ -120,7 +119,7 @@ class CrmNotificationService
     /**
      * Send lead enquiry notification (for new scheme or service enquiries on existing leads).
      */
-    public static function notifyLeadEnquiryReceived(Lead $lead, ?AuuraEnquiryScheme $enquiry = null, string $source = 'Auura App', ?string $customMessage = null): void
+    public static function notifyLeadEnquiryReceived(Lead $lead, mixed $enquiry = null, string $source = 'Web Form', ?string $customMessage = null): void
     {
         try {
             $userIds = self::getTargetUserIds($lead);

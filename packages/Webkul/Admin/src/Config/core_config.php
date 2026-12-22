@@ -81,73 +81,23 @@ return [
         'sort' => 2,
         'fields' => [
             [
-                'name' => 'dashboard',
-                'title' => 'admin::app.configuration.index.general.settings.menu.dashboard',
+                'name' => 'whatsapp_dashboard',
+                'title' => 'admin::app.configuration.index.general.settings.menu.whatsapp-dashboard',
                 'type' => 'text',
                 'validation' => 'max:20',
             ], [
-                'name' => 'leads',
-                'title' => 'admin::app.configuration.index.general.settings.menu.leads',
+                'name' => 'whatsapp',
+                'title' => 'admin::app.configuration.index.general.settings.menu.whatsapp',
                 'type' => 'text',
                 'validation' => 'max:20',
             ], [
-                'name' => 'quotes',
-                'title' => 'admin::app.configuration.index.general.settings.menu.quotes',
+                'name' => 'customer_database',
+                'title' => 'admin::app.configuration.index.general.settings.menu.customers',
                 'type' => 'text',
                 'validation' => 'max:20',
             ], [
-                'name' => 'mail',
-                'title' => 'admin::app.configuration.index.general.settings.menu.mail',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'mail.inbox',
-                'title' => 'admin::app.configuration.index.general.settings.menu.inbox',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'mail.draft',
-                'title' => 'admin::app.configuration.index.general.settings.menu.draft',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'mail.outbox',
-                'title' => 'admin::app.configuration.index.general.settings.menu.outbox',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'mail.sent',
-                'title' => 'admin::app.configuration.index.general.settings.menu.sent',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'mail.trash',
-                'title' => 'admin::app.configuration.index.general.settings.menu.trash',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'activities',
-                'title' => 'admin::app.configuration.index.general.settings.menu.activities',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'contacts',
-                'title' => 'admin::app.configuration.index.general.settings.menu.contacts',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'contacts.persons',
-                'title' => 'admin::app.configuration.index.general.settings.menu.persons',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'contacts.organizations',
-                'title' => 'admin::app.configuration.index.general.settings.menu.organizations',
-                'type' => 'text',
-                'validation' => 'max:20',
-            ], [
-                'name' => 'products',
-                'title' => 'admin::app.configuration.index.general.settings.menu.products',
+                'name' => 'whatsapp_templates',
+                'title' => 'admin::app.configuration.index.general.settings.menu.templates',
                 'type' => 'text',
                 'validation' => 'max:20',
             ], [
@@ -173,49 +123,6 @@ return [
                 'title' => 'admin::app.configuration.index.general.settings.menu-color.brand-color',
                 'type' => 'color',
                 'default' => '#0E90D9',
-            ],
-        ],
-    ], [
-        'key' => 'general.settings.dashboard',
-        'name' => 'admin::app.configuration.index.general.settings.dashboard.title',
-        'info' => 'admin::app.configuration.index.general.settings.dashboard.info',
-        'sort' => 4,
-        'fields' => [
-            [
-                'name' => 'date_range',
-                'title' => 'admin::app.configuration.index.general.settings.dashboard.date-range',
-                'info' => 'admin::app.configuration.index.general.settings.dashboard.date-range-info',
-                'type' => 'select',
-                'default' => '1_month',
-                'options' => [
-                    [
-                        'title' => 'admin::app.configuration.index.general.settings.dashboard.ranges.1-month',
-                        'value' => '1_month',
-                    ], [
-                        'title' => 'admin::app.configuration.index.general.settings.dashboard.ranges.3-months',
-                        'value' => '3_months',
-                    ], [
-                        'title' => 'admin::app.configuration.index.general.settings.dashboard.ranges.9-months',
-                        'value' => '9_months',
-                    ], [
-                        'title' => 'admin::app.configuration.index.general.settings.dashboard.ranges.1-year',
-                        'value' => '1_year',
-                    ], [
-                        'title' => 'admin::app.configuration.index.general.settings.dashboard.ranges.2-years',
-                        'value' => '2_years',
-                    ], [
-                        'title' => 'admin::app.configuration.index.general.settings.dashboard.ranges.custom',
-                        'value' => 'custom',
-                    ],
-                ],
-            ], [
-                'name' => 'custom_days',
-                'title' => 'admin::app.configuration.index.general.settings.dashboard.custom-days',
-                'info' => 'admin::app.configuration.index.general.settings.dashboard.custom-days-info',
-                'type' => 'number',
-                'default' => 30,
-                'depends' => 'date_range:custom',
-                'validation' => 'required_if:date_range,custom',
             ],
         ],
     ], [

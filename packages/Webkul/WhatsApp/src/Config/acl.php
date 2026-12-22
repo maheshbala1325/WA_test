@@ -16,14 +16,5 @@ return [
         'name' => 'whatsapp::app.acl.send',
         'route' => 'admin.whatsapp.send',
         'sort' => 2,
-    ], [
-        'key' => 'whatsapp.settings',
-        'name' => 'whatsapp::app.acl.settings',
-        'route' => [
-            'admin.whatsapp.settings.edit',
-            'admin.whatsapp.settings.update',
-            'admin.whatsapp.settings.test',
-        ],
-        'sort' => 3,
     ],
 ];

@@ -21,12 +21,15 @@ class WhatsAppBroadcastLog extends Model implements WhatsAppBroadcastLogContract
         'sent_at',
         'delivered_at',
         'read_at',
+        'replied_at',
+        'reply_message_id',
     ];
 
     protected $casts = [
         'sent_at' => 'datetime',
         'delivered_at' => 'datetime',
         'read_at' => 'datetime',
+        'replied_at' => 'datetime',
     ];
 
     public function campaign(): BelongsTo

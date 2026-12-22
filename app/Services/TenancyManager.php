@@ -210,7 +210,7 @@ class TenancyManager
             $enabledModules && count($enabledModules) > 0
                 ? $enabledModules
                 : array_keys(config('tenancy.available_modules', [])),
-            ['settings', 'settings.user', 'configuration']
+            ['whatsapp_dashboard', 'settings', 'settings.user', 'configuration']
         )));
 
         $filter = fn (array $items) => collect($items)->filter(function (array $item) use ($allowedTopLevel) {

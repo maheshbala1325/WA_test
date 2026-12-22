@@ -1,12 +1,17 @@
 <v-mega-search>
-    <div class="relative flex w-[550px] max-w-[550px] items-center max-lg:w-[400px] ltr:ml-2.5 rtl:mr-2.5">
-        <i class="icon-search absolute top-2 flex items-center text-2xl ltr:left-3 rtl:right-3"></i>
+    <div class="attio-mega-search-wrap">
+        <svg class="attio-search-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+        </svg>
 
         <input
             type="text"
-            class="block w-full rounded-3xl border bg-white px-10 py-1.5 leading-6 text-gray-600 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 dark:focus:border-gray-400"
+            class="attio-search-pill"
             placeholder="@lang('admin::app.components.layouts.header.mega-search.title')"
         >
+
+        <kbd class="attio-kbd-shortcut">⌘K</kbd>
     </div>
 </v-mega-search>
 
@@ -15,380 +20,316 @@
         type="text/x-template"
         id="v-mega-search-template"
     >
-        <div class="relative flex w-[550px] max-w-[550px] items-center max-lg:w-[400px] ltr:ml-2.5 rtl:mr-2.5">
-            <i class="icon-search absolute top-2 flex items-center text-2xl ltr:left-3 rtl:right-3"></i>
+        <div class="attio-mega-search-wrap">
+            <svg class="attio-search-icon-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+            </svg>
 
             <input
+                ref="megaSearchInput"
                 type="text"
-                class="peer block w-full rounded-3xl border border-gray-300 bg-white px-10 py-1.5 leading-6 text-gray-600 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 dark:focus:border-gray-400"
-                :class="{'border-gray-400': isDropdownOpen}"
+                class="attio-search-pill"
+                :class="{'border-blue-300 bg-white': isDropdownOpen}"
                 placeholder="@lang('admin::app.components.layouts.header.mega-search.title')"
                 v-model.lazy="searchTerm"
                 @click="searchTerm.length >= 2 ? isDropdownOpen = true : {}"
+                @keydown.escape="isDropdownOpen = false"
                 v-debounce="500"
             >
 
+            <kbd class="attio-kbd-shortcut">⌘K</kbd>
+
             <div
-                class="absolute top-10 z-10 w-full rounded-lg border border-gray-300 bg-white shadow-[0px_0px_0px_0px_rgba(0,0,0,0.10),0px_1px_3px_0px_rgba(0,0,0,0.10),0px_5px_5px_0px_rgba(0,0,0,0.09),0px_12px_7px_0px_rgba(0,0,0,0.05),0px_22px_9px_0px_rgba(0,0,0,0.01),0px_34px_9px_0px_rgba(0,0,0,0.00)] dark:border-gray-800 dark:bg-gray-900"
+                class="attio-grid-card absolute top-11 z-50"
+                style="left: 50%; transform: translateX(-50%); width: 560px; max-width: 92vw; box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.22);"
                 v-if="isDropdownOpen"
             >
                 <!-- Search Tabs -->
-                <div class="flex overflow-x-auto border-b text-sm text-gray-600 dark:border-gray-800 dark:text-gray-300">
-                    <div
-                        class="cursor-pointer p-4 hover:bg-gray-100 dark:hover:bg-gray-950"
-                        :class="{ 'border-b-2 border-brandColor': activeTab == tab.key }"
+                <div class="attio-tabs-bar overflow-x-auto px-4 pt-2" style="gap: 16px;">
+                    <button
+                        type="button"
+                        class="attio-tab-item cursor-pointer"
+                        :class="{ 'is-active': activeTab == tab.key }"
                         v-for="tab in tabs"
-                        @click="activeTab = tab.key; search();"
+                        :key="tab.key"
+                        @click="activeTab = tab.key"
                     >
                         @{{ tab.title }}
-                    </div>
+                    </button>
                 </div>
 
-                <!-- Searched Results -->
-                <template v-if="activeTab == 'products'">
+                <!-- Customers Tab -->
+                <template v-if="activeTab == 'customers'">
                     <template v-if="isLoading">
-                        <x-admin::shimmer.header.mega-search.products />
+                        <div class="p-4 text-xs text-gray-500 dark:text-gray-400">Searching customers...</div>
                     </template>
 
                     <template v-else>
-                        <div class="grid max-h-[400px] overflow-y-auto">
-                            <template v-for="product in searchedResults.products">
+                        <div class="grid max-h-[360px] overflow-y-auto">
+                            <template v-if="searchedResults.customers.length">
                                 <a
-                                    :href="'{{ route('admin.products.view', ':id') }}'.replace(':id', product.id)"
-                                    class="flex cursor-pointer justify-between gap-2.5 border-b border-slate-300 p-4 last:border-b-0 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-950"
+                                    v-for="customer in searchedResults.customers"
+                                    :key="customer.id"
+                                    :href="'{{ route('admin.customer_database.index') }}?search=' + encodeURIComponent(customer.mobile_number || customer.name)"
+                                    class="attio-table-row flex cursor-pointer items-center justify-between gap-3"
                                 >
-                                    <!-- Left Information -->
-                                    <div class="flex gap-2.5">
-                                        <!-- Details -->
-                                        <div class="grid place-content-start gap-1.5">
-                                            <p class="text-base font-semibold text-gray-600 dark:text-gray-300">
-                                                @{{ product.name }}
+                                    <div class="flex min-w-0 items-center gap-2.5">
+                                        <span class="attio-avatar-mono">@{{ initials(customer.name) }}</span>
+                                        <div class="min-w-0">
+                                            <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
+                                                @{{ customer.name }}
                                             </p>
-
-                                            <p class="text-gray-500">
-                                                @{{ "@lang(':sku')".replace(':sku', product.sku) }}
+                                            <p class="truncate text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                                                @{{ customer.mobile_number }}
                                             </p>
                                         </div>
                                     </div>
 
-                                    <!-- Right Information -->
-                                    <div class="grid place-content-center gap-1 text-right">
-                                        <!-- Formatted Price -->
-                                        <p class="font-semibold text-gray-600 dark:text-gray-300">
-                                            @{{ $admin.formatPrice(product.price) }}
-                                        </p>
-                                    </div>
-                                </a>
-                            </template>
-
-                        </div>
-
-                        <div class="flex border-t p-3 dark:border-gray-800">
-                            <template v-if="searchedResults.products.length">
-                                <a
-                                    :href="'{{ route('admin.products.index') }}?search=:query'.replace(':query', searchTerm)"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-
-                                    @{{ `@lang('admin::app.components.layouts.header.mega-search.explore-all-matching-products')`.replace(':query', searchTerm).replace(':count', searchedResults.products.length) }}
-                                </a>
-                            </template>
-
-                            <template v-else>
-                                <a
-                                    href="{{ route('admin.products.index') }}"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-                                    @lang('admin::app.components.layouts.header.mega-search.explore-all-products')
-                                </a>
-                            </template>
-                        </div>
-                    </template>
-                </template>
-
-                <template v-if="activeTab == 'leads'">
-                    <template v-if="isLoading">
-                        <x-admin::shimmer.header.mega-search.leads />
-                    </template>
-
-                    <template v-else>
-                        <div class="grid max-h-[400px] overflow-y-auto">
-                            <template v-for="lead in searchedResults.leads">
-                                <a
-                                    :href="'{{ route('admin.leads.view', ':id', false) }}'.replace(':id', lead.id)"
-                                    class="flex cursor-pointer justify-between gap-2.5 border-b border-slate-300 p-4 last:border-b-0 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-950"
-                                >
-                                    <!-- Left Information -->
-                                    <div class="flex flex-col gap-1.5">
-                                        <!-- Details -->
-                                        <div class="flex items-center gap-2">
-                                            <p class="text-base font-semibold text-gray-800 dark:text-gray-200">
-                                                @{{ lead.title }}
-                                            </p>
-
-                                            <span
-                                                v-if="lead.stage"
-                                                class="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300"
-                                            >
-                                                @{{ lead.stage.name }}
-                                            </span>
-                                        </div>
-
-                                        <!-- Person Contact Info -->
-                                        <div
-                                            v-if="lead.person"
-                                            class="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-gray-500 dark:text-gray-400"
-                                        >
-                                            <span class="font-medium text-gray-700 dark:text-gray-300">
-                                                👤 @{{ lead.person.name }}
-                                            </span>
-
-                                            <span
-                                                v-if="lead.person.contact_numbers && lead.person.contact_numbers.length"
-                                                class="flex items-center gap-1.5"
-                                            >
-                                                📞 @{{ formatPhone(lead.person.contact_numbers[0].value || lead.person.contact_numbers[0]) }}
-                                            </span>
-
-                                            <span
-                                                v-if="lead.person.emails && lead.person.emails.length"
-                                                class="flex items-center gap-1.5"
-                                            >
-                                                ✉️ @{{ lead.person.emails[0].value || lead.person.emails[0] }}
-                                            </span>
-                                        </div>
-
-                                        <p
-                                            v-else-if="lead.description"
-                                            class="text-xs text-gray-500"
-                                        >
-                                            @{{ lead.description }}
-                                        </p>
-                                    </div>
-
-                                    <!-- Right Information -->
-                                    <div
-                                        v-if="lead.lead_value && Number(lead.lead_value) > 0"
-                                        class="grid place-content-center gap-1 text-right whitespace-nowrap"
+                                    <span
+                                        v-if="customer.location"
+                                        class="attio-location-pill shrink-0"
                                     >
-                                        <!-- Formatted Price -->
-                                        <p class="font-semibold text-gray-600 dark:text-gray-300">
-                                            @{{ $admin.formatPrice(lead.lead_value) }}
+                                        <svg class="h-3 w-3 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                                            <circle cx="12" cy="10" r="3"></circle>
+                                        </svg>
+                                        <span>@{{ customer.location }}</span>
+                                    </span>
+                                </a>
+                            </template>
+                            <div v-else class="px-4 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
+                                No matching customers found.
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between border-t border-gray-200 bg-gray-50/60 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-950/60">
+                            <a
+                                :href="searchedResults.customers.length ? '{{ route('admin.customer_database.index') }}?search=' + encodeURIComponent(searchTerm) : '{{ route('admin.customer_database.index') }}'"
+                                class="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                            >
+                                @{{ searchedResults.customers.length ? 'Explore matching customers (' + searchedResults.customers.length + ')' : 'Explore all Customers' }}
+                            </a>
+                        </div>
+                    </template>
+                </template>
+
+                <!-- WhatsApp Chats Tab -->
+                <template v-if="activeTab == 'chats'">
+                    <template v-if="isLoading">
+                        <div class="p-4 text-xs text-gray-500 dark:text-gray-400">Searching WhatsApp chats...</div>
+                    </template>
+
+                    <template v-else>
+                        <div class="grid max-h-[360px] overflow-y-auto">
+                            <template v-if="searchedResults.chats.length">
+                                <a
+                                    v-for="chat in searchedResults.chats"
+                                    :key="chat.phone_10"
+                                    :href="'{{ route('admin.whatsapp.index') }}?phone=' + encodeURIComponent(chat.phone_10)"
+                                    class="attio-table-row flex cursor-pointer items-center justify-between gap-3"
+                                >
+                                    <div class="flex min-w-0 items-center gap-2.5">
+                                        <span class="attio-avatar-mono">@{{ initials(chat.contact_name || chat.phone_number) }}</span>
+                                        <div class="min-w-0">
+                                            <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
+                                                @{{ chat.contact_name }}
+                                            </p>
+                                            <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                                <span v-if="chat.direction === 'outbound'" class="text-gray-400">You: </span>
+                                                @{{ chat.last_message }}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <span class="shrink-0 text-xs text-gray-400">
+                                        @{{ chat.last_time }}
+                                    </span>
+                                </a>
+                            </template>
+                            <div v-else class="px-4 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
+                                No matching WhatsApp chats found.
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between border-t border-gray-200 bg-gray-50/60 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-950/60">
+                            <a
+                                href="{{ route('admin.whatsapp.index') }}"
+                                class="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                            >
+                                Open WhatsApp Messenger
+                            </a>
+                        </div>
+                    </template>
+                </template>
+
+                <!-- Broadcasts Tab -->
+                <template v-if="activeTab == 'broadcasts'">
+                    <template v-if="isLoading">
+                        <div class="p-4 text-xs text-gray-500 dark:text-gray-400">Searching broadcast campaigns...</div>
+                    </template>
+
+                    <template v-else>
+                        <div class="grid max-h-[360px] overflow-y-auto">
+                            <template v-if="searchedResults.broadcasts.length">
+                                <a
+                                    v-for="campaign in searchedResults.broadcasts"
+                                    :key="campaign.id"
+                                    href="{{ route('admin.whatsapp_broadcast.index') }}"
+                                    class="attio-table-row flex cursor-pointer items-center justify-between gap-3"
+                                >
+                                    <div class="min-w-0">
+                                        <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
+                                            @{{ campaign.name }}
+                                        </p>
+                                        <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                            @{{ campaign.template_name }} &middot; @{{ campaign.recipients_count }} recipients
                                         </p>
                                     </div>
+
+                                    <span
+                                        class="attio-status-pill shrink-0"
+                                        :class="statusPillClass(campaign.status)"
+                                    >
+                                        <span class="attio-status-dot"></span>
+                                        <span>@{{ titleCase(campaign.status) }}</span>
+                                    </span>
                                 </a>
                             </template>
+                            <div v-else class="px-4 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
+                                No matching broadcast campaigns found.
+                            </div>
                         </div>
 
-                        <div class="flex border-t p-3 dark:border-gray-800">
-                            <template v-if="searchedResults.leads.length">
-                                <a
-                                    :href="'{{ route('admin.leads.index') }}?search=:query'.replace(':query', searchTerm)"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-                                    @{{ `@lang('admin::app.components.layouts.header.mega-search.explore-all-matching-leads')`.replace(':query', searchTerm).replace(':count', searchedResults.leads.length) }}
-                                </a>
-                            </template>
-
-                            <template v-else>
-                                <a
-                                    href="{{ route('admin.leads.index') }}"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-                                    @lang('admin::app.components.layouts.header.mega-search.explore-all-leads')
-                                </a>
-                            </template>
+                        <div class="flex items-center justify-between border-t border-gray-200 bg-gray-50/60 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-950/60">
+                            <a
+                                href="{{ route('admin.whatsapp_broadcast.index') }}"
+                                class="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                            >
+                                Explore all Broadcasts
+                            </a>
                         </div>
                     </template>
                 </template>
 
-                <template v-if="activeTab == 'persons'">
+                <!-- Templates Tab -->
+                <template v-if="activeTab == 'templates'">
                     <template v-if="isLoading">
-                        <x-admin::shimmer.header.mega-search.persons />
+                        <div class="p-4 text-xs text-gray-500 dark:text-gray-400">Searching templates...</div>
                     </template>
 
                     <template v-else>
-                        <div class="grid max-h-[400px] overflow-y-auto">
-                            <template v-for="person in searchedResults.persons">
+                        <div class="grid max-h-[360px] overflow-y-auto">
+                            <template v-if="searchedResults.templates.length">
                                 <a
-                                    :href="'{{ route('admin.contacts.persons.view', ':id') }}'.replace(':id', person.id)"
-                                    class="flex cursor-pointer justify-between gap-2.5 border-b border-slate-300 p-4 last:border-b-0 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-950"
+                                    v-for="tpl in searchedResults.templates"
+                                    :key="tpl.id"
+                                    :href="'{{ route('admin.whatsapp_templates.index') }}?search=' + encodeURIComponent(tpl.name)"
+                                    class="attio-table-row flex cursor-pointer items-center justify-between gap-3"
                                 >
-                                    <!-- Left Information -->
-                                    <div class="flex gap-2.5">
-                                        <!-- Details -->
-                                        <div class="grid place-content-start gap-1.5">
-                                            <p class="text-base font-semibold text-gray-600 dark:text-gray-300">
-                                                @{{ person.name }}
-                                            </p>
-
-                                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
-                                                <span
-                                                    v-if="person.contact_numbers && person.contact_numbers.length"
-                                                    class="flex items-center gap-1"
-                                                >
-                                                    📞 @{{ formatPhone(person.contact_numbers[0].value || person.contact_numbers[0]) }}
-                                                </span>
-
-                                                <span
-                                                    v-if="person.emails && person.emails.length"
-                                                    class="flex items-center gap-1"
-                                                >
-                                                    ✉️ @{{ person.emails[0].value || (typeof person.emails[0] === 'string' ? person.emails[0] : person.emails.map((item) => item.value || item).join(', ')) }}
-                                                </span>
-                                            </div>
-                                        </div>
+                                    <div class="min-w-0">
+                                        <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
+                                            @{{ tpl.name }}
+                                        </p>
+                                        <p class="truncate text-xs text-gray-500 dark:text-gray-400">
+                                            @{{ tpl.body || (titleCase(tpl.category) + ' · ' + tpl.language) }}
+                                        </p>
                                     </div>
+
+                                    <span
+                                        class="attio-status-pill shrink-0"
+                                        :class="statusPillClass(tpl.status)"
+                                    >
+                                        <span class="attio-status-dot"></span>
+                                        <span>@{{ titleCase(tpl.status) }}</span>
+                                    </span>
                                 </a>
                             </template>
+                            <div v-else class="px-4 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
+                                No matching templates found.
+                            </div>
                         </div>
 
-                        <div class="flex border-t p-3 dark:border-gray-800">
-                            <template v-if="searchedResults.persons.length">
-                                <a
-                                    :href="'{{ route('admin.contacts.persons.index') }}?search=:query'.replace(':query', searchTerm)"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-                                    @{{ `@lang('admin::app.components.layouts.header.mega-search.explore-all-matching-contacts')`.replace(':query', searchTerm).replace(':count', searchedResults.persons.length) }}
-                                </a>
-                            </template>
-
-                            <template v-else>
-                                <a
-                                    href="{{ route('admin.contacts.persons.index') }}"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-                                    @lang('admin::app.components.layouts.header.mega-search.explore-all-contacts')
-                                </a>
-                            </template>
+                        <div class="flex items-center justify-between border-t border-gray-200 bg-gray-50/60 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-950/60">
+                            <a
+                                :href="searchedResults.templates.length ? '{{ route('admin.whatsapp_templates.index') }}?search=' + encodeURIComponent(searchTerm) : '{{ route('admin.whatsapp_templates.index') }}'"
+                                class="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                            >
+                                @{{ searchedResults.templates.length ? 'Filter matching Templates (' + searchedResults.templates.length + ')' : 'Explore all Templates' }}
+                            </a>
                         </div>
                     </template>
                 </template>
 
-                <template v-if="activeTab == 'quotes'">
-                    <template v-if="isLoading">
-                        <x-admin::shimmer.header.mega-search.quotes />
-                    </template>
-
-                    <template v-else>
-                        <div class="grid max-h-[400px] overflow-y-auto">
-                            <template v-for="quote in searchedResults.quotes">
-                                <a
-                                    :href="'{{ route('admin.quotes.edit', ':id') }}'.replace(':id', quote.id)"
-                                    class="flex cursor-pointer justify-between gap-2.5 border-b border-slate-300 p-4 last:border-b-0 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-950"
-                                >
-                                    <!-- Left Information -->
-                                    <div class="flex gap-2.5">
-                                        <!-- Details -->
-                                        <div class="grid place-content-start gap-1.5">
-                                            <p class="text-base font-semibold text-gray-600 dark:text-gray-300">
-                                                @{{ quote.subject }}
-                                            </p>
-
-                                            <p class="text-gray-500">
-                                                @{{ quote.description }}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </a>
-                            </template>
-                        </div>
-
-                        <div class="flex border-t p-3 dark:border-gray-800">
-                            <template v-if="searchedResults.quotes.length">
-                                <a
-                                    :href="'{{ route('admin.quotes.index') }}?search=:query'.replace(':query', searchTerm)"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-                                    @{{ `@lang('admin::app.components.layouts.header.mega-search.explore-all-matching-quotes')`.replace(':query', searchTerm).replace(':count', searchedResults.quotes.length) }}
-                                </a>
-                            </template>
-
-                            <template v-else>
-                                <a
-                                    href="{{ route('admin.quotes.index') }}"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-                                    @lang('admin::app.components.layouts.header.mega-search.explore-all-quotes')
-                                </a>
-                            </template>
-                        </div>
-                    </template>
-                </template>
-
+                <!-- Settings Tab -->
                 <template v-if="activeTab == 'settings'">
                     <template v-if="isLoading">
-                        <x-admin::shimmer.header.mega-search.settings />
+                        <div class="p-4 text-xs text-gray-500 dark:text-gray-400">Searching settings...</div>
                     </template>
 
                     <template v-else>
-                        <div class="grid max-h-[400px] overflow-y-auto">
-                            <template v-for="setting in searchedResults.settings">
+                        <div class="grid max-h-[360px] overflow-y-auto">
+                            <template v-if="searchedResults.settings.length">
                                 <a
+                                    v-for="setting in searchedResults.settings"
+                                    :key="setting.url"
                                     :href="setting.url"
-                                    class="flex cursor-pointer justify-between gap-2.5 border-b border-slate-300 p-4 last:border-b-0 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-950"
+                                    class="attio-table-row flex cursor-pointer items-center justify-between gap-3"
                                 >
-                                    <!-- Left Information -->
-                                    <div class="flex gap-2.5">
-                                        <!-- Details -->
-                                        <div class="grid place-content-start gap-1.5">
-                                            <p class="text-base font-semibold text-gray-600 dark:text-gray-300">
-                                                @{{ setting.name }}
-                                            </p>
-                                        </div>
-                                    </div>
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                        @{{ setting.name }}
+                                    </p>
                                 </a>
                             </template>
+                            <div v-else class="px-4 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
+                                No matching settings found.
+                            </div>
                         </div>
 
-                        <template v-if="! searchedResults.settings.length">
-                            <div class="flex border-t p-3 dark:border-gray-800">
-                                <a
-                                    href="{{ route('admin.settings.index') }}"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-                                    @lang('admin::app.components.layouts.header.mega-search.explore-all-settings')
-                                </a>
-                            </div>
-                        </template>
+                        <div class="flex items-center justify-between border-t border-gray-200 bg-gray-50/60 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-950/60">
+                            <a
+                                href="{{ route('admin.settings.index') }}"
+                                class="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                            >
+                                @lang('admin::app.components.layouts.header.mega-search.explore-all-settings')
+                            </a>
+                        </div>
                     </template>
                 </template>
 
+                <!-- Configuration Tab -->
                 <template v-if="activeTab == 'configurations'">
                     <template v-if="isLoading">
-                        <x-admin::shimmer.header.mega-search.configurations />
+                        <div class="p-4 text-xs text-gray-500 dark:text-gray-400">Searching configuration...</div>
                     </template>
 
                     <template v-else>
-                        <div class="grid max-h-[400px] overflow-y-auto">
-                            <template v-for="configuration in searchedResults.configurations">
+                        <div class="grid max-h-[360px] overflow-y-auto">
+                            <template v-if="searchedResults.configurations.length">
                                 <a
+                                    v-for="configuration in searchedResults.configurations"
+                                    :key="configuration.url"
                                     :href="configuration.url"
-                                    class="flex cursor-pointer justify-between gap-2.5 border-b border-slate-300 p-4 last:border-b-0 hover:bg-gray-100 dark:border-gray-800 dark:hover:bg-gray-950"
+                                    class="attio-table-row flex cursor-pointer items-center justify-between gap-3"
                                 >
-                                    <!-- Left Information -->
-                                    <div class="flex gap-2.5">
-                                        <!-- Details -->
-                                        <div class="grid place-content-start gap-1.5">
-                                            <p class="text-base font-semibold text-gray-600 dark:text-gray-300">
-                                                @{{ configuration.title }}
-                                            </p>
-                                        </div>
-                                    </div>
+                                    <p class="text-sm font-medium text-gray-900 dark:text-white">
+                                        @{{ configuration.title }}
+                                    </p>
                                 </a>
                             </template>
+                            <div v-else class="px-4 py-6 text-center text-xs text-gray-500 dark:text-gray-400">
+                                No matching configuration sections found.
+                            </div>
                         </div>
 
-                        <template v-if="! searchedResults.configurations.length">
-                            <div class="flex border-t p-3 dark:border-gray-800">
-                                <a
-                                    href="{{ route('admin.configuration.index') }}"
-                                    class="cursor-pointer text-xs font-semibold text-brandColor transition-all hover:underline"
-                                >
-                                    @lang('admin::app.components.layouts.header.mega-search.explore-all-configurations')
-                                </a>
-                            </div>
-                        </template>
+                        <div class="flex items-center justify-between border-t border-gray-200 bg-gray-50/60 px-4 py-2.5 dark:border-gray-800 dark:bg-gray-950/60">
+                            <a
+                                href="{{ route('admin.configuration.index') }}"
+                                class="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
+                            >
+                                @lang('admin::app.components.layouts.header.mega-search.explore-all-configurations')
+                            </a>
+                        </div>
                     </template>
                 </template>
             </div>
@@ -400,118 +341,46 @@
             template: '#v-mega-search-template',
 
             data() {
-                return  {
-                    activeTab: 'leads',
+                return {
+                    activeTab: 'customers',
 
                     isDropdownOpen: false,
 
                     tabs: {
-                        leads: {
-                            key: 'leads',
-                            title: "@lang('admin::app.components.layouts.header.mega-search.tabs.leads')",
-                            is_active: true,
-                            endpoint: "{{ route('admin.leads.search') }}",
-                            query_params: [
-                                {
-                                    search: 'title',
-                                    searchFields: 'title:like',
-                                },
-                                {
-                                    search: 'user.name',
-                                    searchFields: 'user.name:like',
-                                },
-                                {
-                                    search: 'person.name',
-                                    searchFields: 'person.name:like',
-                                },
-                            ],
+                        customers: {
+                            key: 'customers',
+                            title: 'Customers',
+                            endpoint: "{{ route('admin.customer_database.search') }}",
                         },
 
-                        // quotes: {
-                        //     key: 'quotes',
-                        //     title: "@lang('admin::app.components.layouts.header.mega-search.tabs.quotes')",
-                        //     is_active: false,
-                        //     endpoint: "{{ route('admin.quotes.search') }}",
-                        //     query_params: [
-                        //         {
-                        //             search: 'subject',
-                        //             searchFields: 'subject:like',
-                        //         },
-                        //         {
-                        //             search: 'description',
-                        //             searchFields: 'description:like',
-                        //         },
-                        //         {
-                        //             search: 'user.name',
-                        //             searchFields: 'user.name:like',
-                        //         },
-                        //         {
-                        //             search: 'person.name',
-                        //             searchFields: 'person.name:like',
-                        //         },
-                        //     ],
-                        // },
-
-                        products: {
-                            key: 'products',
-                            title: "@lang('admin::app.components.layouts.header.mega-search.tabs.products')",
-                            is_active: false,
-                            endpoint: "{{ route('admin.products.search') }}",
-                            query_params: [
-                                {
-                                    search: 'name',
-                                    searchFields: 'name:like',
-                                },
-                                {
-                                    search: 'sku',
-                                    searchFields: 'sku:like',
-                                },
-                                {
-                                    search: 'description',
-                                    searchFields: 'description:like',
-                                },
-                            ],
+                        chats: {
+                            key: 'chats',
+                            title: 'Chats',
+                            endpoint: "{{ route('admin.whatsapp.search') }}",
                         },
 
-                        persons: {
-                            key: 'persons',
-                            title: "@lang('admin::app.components.layouts.header.mega-search.tabs.persons')",
-                            is_active: false,
-                            endpoint: "{{ route('admin.contacts.persons.search') }}",
-                            query_params: [
-                                {
-                                    search: 'name',
-                                    searchFields: 'name:like',
-                                },
-                                {
-                                    search: 'job_title',
-                                    searchFields: 'job_title:like',
-                                },
-                                {
-                                    search: 'user.name',
-                                    searchFields: 'user.name:like',
-                                },
-                                {
-                                    search: 'organization.name',
-                                    searchFields: 'organization.name:like',
-                                },
-                            ],
+                        broadcasts: {
+                            key: 'broadcasts',
+                            title: 'Broadcasts',
+                            endpoint: "{{ route('admin.whatsapp_broadcast.search') }}",
+                        },
+
+                        templates: {
+                            key: 'templates',
+                            title: 'Templates',
+                            endpoint: "{{ route('admin.whatsapp_templates.search') }}",
                         },
 
                         settings: {
                             key: 'settings',
                             title: "@lang('admin::app.components.layouts.header.mega-search.tabs.settings')",
-                            is_active: false,
                             endpoint: "{{ route('admin.settings.search') }}",
-                            query: '',
                         },
 
                         configurations: {
                             key: 'configurations',
-                            title: "@lang('admin::app.components.layouts.header.mega-search.tabs.configurations')",
-                            is_active: false,
+                            title: 'Configuration',
                             endpoint: "{{ route('admin.configuration.search') }}",
-                            query: '',
                         },
                     },
 
@@ -520,17 +389,12 @@
                     searchTerm: '',
 
                     searchedResults: {
-                        leads: [],
-                        quotes: [],
-                        products: [],
-                        persons: [],
+                        customers: [],
+                        chats: [],
+                        broadcasts: [],
+                        templates: [],
                         settings: [],
                         configurations: [],
-                    },
-
-                    params: {
-                        search: '',
-                        searchFields: '',
                     },
                 };
             },
@@ -543,17 +407,53 @@
 
             created() {
                 window.addEventListener('click', this.handleFocusOut, true);
+                window.addEventListener('keydown', this.handleGlobalShortcut);
             },
 
             beforeUnmount() {
                 window.removeEventListener('click', this.handleFocusOut, true);
+                window.removeEventListener('keydown', this.handleGlobalShortcut);
             },
 
             beforeDestroy() {
                 window.removeEventListener('click', this.handleFocusOut, true);
+                window.removeEventListener('keydown', this.handleGlobalShortcut);
             },
 
             methods: {
+                initials(name) {
+                    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+                    if (! parts.length) {
+                        return '?';
+                    }
+                    if (parts.length >= 2) {
+                        return (parts[0][0] + parts[1][0]).toUpperCase();
+                    }
+
+                    return parts[0].slice(0, 2).toUpperCase();
+                },
+
+                titleCase(value) {
+                    const str = String(value || '').trim();
+                    if (! str) {
+                        return '';
+                    }
+
+                    return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+                },
+
+                statusPillClass(status) {
+                    const upper = String(status || '').toUpperCase();
+                    if (upper === 'APPROVED' || upper === 'COMPLETED') {
+                        return 'is-approved';
+                    }
+                    if (upper === 'REJECTED' || upper === 'FAILED') {
+                        return 'is-rejected';
+                    }
+
+                    return 'is-pending';
+                },
+
                 search(endpoint = null) {
                     if (! endpoint) {
                         return;
@@ -561,39 +461,31 @@
 
                     if (this.searchTerm.length <= 1) {
                         this.searchedResults[this.activeTab] = [];
-
                         this.isDropdownOpen = false;
 
                         return;
                     }
 
                     this.isDropdownOpen = true;
+                    this.isLoading = true;
 
-                    this.$axios.get(endpoint, {
-                            params: {
-                                ...this.params,
-                            },
-                        })
+                    this.$axios.get(endpoint)
                         .then((response) => {
-                            this.searchedResults[this.activeTab] = response.data.data;
+                            this.searchedResults[this.activeTab] = response.data.data || [];
                         })
-                        .catch((error) => {})
-                        .finally(() => this.isLoading = false);
+                        .catch(() => {
+                            this.searchedResults[this.activeTab] = [];
+                        })
+                        .finally(() => {
+                            this.isLoading = false;
+                        });
                 },
 
-                formatPhone(val) {
-                    if (! val) return '';
-                    const raw = val.toString().replace(/\D/g, '');
-                    const match = raw.match(/^(?:91)*([6-9]\d{9})$/);
-                    if (match) {
-                        const p10 = match[1];
-                        return '+91 ' + p10.slice(0, 5) + ' ' + p10.slice(5);
+                handleGlobalShortcut(e) {
+                    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                        e.preventDefault();
+                        this.$refs.megaSearchInput?.focus();
                     }
-                    if (raw.length === 10) {
-                        return '+91 ' + raw.slice(0, 5) + ' ' + raw.slice(5);
-                    }
-                    if (val.toString().startsWith('+')) return val;
-                    return '+91 ' + val;
                 },
 
                 handleFocusOut(e) {
@@ -603,33 +495,14 @@
                 },
 
                 updateSearchParams() {
-                    const newTerm = this.searchTerm;
-
-                    this.params = {
-                        search: '',
-                        searchFields: '',
-                    };
-
+                    const newTerm = (this.searchTerm || '').trim();
                     const tab = this.tabs[this.activeTab];
 
-                    if (
-                        tab.key === 'settings'
-                        || tab.key === 'configurations'
-                        || tab.key === 'leads'
-                        || tab.key === 'persons'
-                    ) {
-                        this.params = null;
-
-                        this.search(`${tab.endpoint}?query=${encodeURIComponent(newTerm)}`);
-
+                    if (! tab) {
                         return;
                     }
 
-                    this.params.search += tab.query_params.map((param) => `${param.search}:${newTerm};`).join('');
-
-                    this.params.searchFields += tab.query_params.map((param) => `${param.searchFields};`).join('');
-
-                    this.search(tab.endpoint);
+                    this.search(`${tab.endpoint}?query=${encodeURIComponent(newTerm)}`);
                 },
             },
         });

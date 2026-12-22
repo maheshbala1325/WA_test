@@ -153,22 +153,6 @@ class Lead extends Model implements LeadContract
     }
 
     /**
-     * Get the Auura scheme enquiries for this lead.
-     */
-    public function enquiry_schemes(): HasMany
-    {
-        return $this->hasMany(AuuraEnquiryScheme::class, 'lead_id');
-    }
-
-    /**
-     * Alias for camelCase access.
-     */
-    public function enquirySchemes(): HasMany
-    {
-        return $this->enquiry_schemes();
-    }
-
-    /**
      * Get the emails.
      */
     public function emails(): HasMany

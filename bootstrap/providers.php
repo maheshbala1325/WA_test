@@ -23,11 +23,12 @@ use Webkul\Product\Providers\ProductServiceProvider;
 use Webkul\Quote\Providers\QuoteServiceProvider;
 use Webkul\Tag\Providers\TagServiceProvider;
 use Webkul\User\Providers\UserServiceProvider;
-use Webkul\VoIP\Providers\VoIPServiceProvider;
 use Webkul\Warehouse\Providers\WarehouseServiceProvider;
 use Webkul\WebForm\Providers\WebFormServiceProvider;
 use Webkul\WhatsApp\Providers\WhatsAppServiceProvider;
 use Webkul\WhatsAppBroadcast\Providers\WhatsAppBroadcastServiceProvider;
+use Webkul\WhatsAppDashboard\Providers\WhatsAppDashboardServiceProvider;
+use Webkul\WhatsAppTemplates\Providers\WhatsAppTemplatesServiceProvider;
 
 return [
     /*
@@ -68,5 +69,6 @@ return [
     WebFormServiceProvider::class,
     WhatsAppServiceProvider::class,
     WhatsAppBroadcastServiceProvider::class,
-    VoIPServiceProvider::class,
+    WhatsAppDashboardServiceProvider::class,
+    WhatsAppTemplatesServiceProvider::class,
 ];

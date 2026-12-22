@@ -15,18 +15,9 @@ return [
         ],
         'sort' => 1,
     ], [
-        'key' => 'whatsapp_broadcast.templates',
-        'name' => 'whatsapp_broadcast::app.acl.templates',
-        'route' => [
-            'admin.whatsapp_broadcast.templates.index',
-            'admin.whatsapp_broadcast.templates.submit',
-            'admin.whatsapp_broadcast.templates.sync',
-        ],
-        'sort' => 2,
-    ], [
         'key' => 'whatsapp_broadcast.logs',
         'name' => 'whatsapp_broadcast::app.acl.logs',
         'route' => ['admin.whatsapp_broadcast.campaigns.logs'],
-        'sort' => 3,
+        'sort' => 2,
     ],
 ];

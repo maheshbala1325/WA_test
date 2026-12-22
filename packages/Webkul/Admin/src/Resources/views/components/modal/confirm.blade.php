@@ -17,7 +17,7 @@
                 leave-to-class="opacity-0"
             >
                 <div
-                    class="fixed inset-0 z-[10003] bg-gray-500 bg-opacity-50 transition-opacity cursor-pointer"
+                    class="attio-modal-overlay fixed inset-0 z-[10003] transition-opacity cursor-pointer"
                     v-show="isOpen"
                     @click="disagree"
                 ></div>
@@ -39,21 +39,21 @@
                     @click.self="disagree"
                 >
                     <div class="flex min-h-full items-end justify-center p-5 sm:items-center sm:p-0" @click.self="disagree">
-                        <div class="box-shadow absolute left-1/2 top-1/2 z-[999] w-full max-w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-lg bg-white dark:bg-gray-900 max-md:w-[90%]" @click.stop>
-                            <div class="flex items-center justify-between gap-2.5 border-b px-4 py-3 text-lg font-bold text-gray-800 dark:border-gray-800 dark:text-white">
-                                @{{ title }}
+                        <div class="attio-modal-card absolute left-1/2 top-1/2 z-[999] w-full max-w-[400px] -translate-x-1/2 -translate-y-1/2 overflow-hidden max-md:w-[90%]" @click.stop>
+                            <div class="attio-modal-header">
+                                <span class="attio-modal-title">@{{ title }}</span>
                             </div>
 
-                            <div class="px-4 py-3 text-left text-gray-600 dark:text-gray-300">
+                            <div class="attio-modal-body text-left text-sm text-gray-600 dark:text-gray-300">
                                 @{{ message }}
                             </div>
 
-                            <div class="flex justify-end gap-2.5 px-4 py-2.5">
-                                <button type="button" class="transparent-button" @click="disagree">
+                            <div class="attio-modal-footer">
+                                <button type="button" class="attio-btn-outline" @click="disagree">
                                     @{{ options.btnDisagree }}
                                 </button>
 
-                                <button type="button" class="primary-button" @click="agree">
+                                <button type="button" class="attio-btn-primary" @click="agree">
                                     @{{ options.btnAgree }}
                                 </button>
                             </div>

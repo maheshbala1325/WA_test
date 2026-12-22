@@ -10,22 +10,25 @@
     {!! view_render_event('admin.configuration.index.header.before') !!}
 
     <!-- Heading of the page -->
-    <div class="mb-7 flex flex-wrap items-center justify-between">
-        <p class="py-3 text-xl font-bold text-gray-800 dark:text-white">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 class="attio-page-title">
             {{ menu()->getLabel('configuration', 'admin::app.configuration.index.title') }}
-        </p>
+        </h1>
 
         {!! view_render_event('admin.configuration.index.header.configuration_search.before') !!}
 
         <!-- Configuration Search Bar Vue Component -->
         <v-configuration-search>
-            <div class="relative flex w-[525px] max-w-[525px] items-center max-lg:w-[400px]">
-                <i class="icon-search absolute top-1.5 flex items-center text-2xl ltr:left-3 rtl:right-3"></i>
+            <div class="attio-input-wrap" style="width: 340px;">
+                <svg class="attio-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                </svg>
 
-                <input 
-                    type="text" 
-                    class="block w-full rounded-lg border border-gray-300 bg-white px-10 py-1.5 leading-6 text-gray-600 transition-all hover:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300"
-                    placeholder="@lang('admin::app.configuration.index.search')" 
+                <input
+                    type="text"
+                    class="attio-input has-icon"
+                    placeholder="@lang('admin::app.configuration.index.search')"
                 >
             </div>
         </v-configuration-search>
@@ -38,40 +41,40 @@
     {!! view_render_event('admin.configuration.index.content.before') !!}
 
     <!-- Page Content -->
-    <div class="grid gap-y-8">
+    <div class="grid gap-y-6">
         @foreach (system_config()->getItems() as $item)
             <div>
-                <div class="grid gap-1">
+                <div class="grid gap-0.5">
                     <!-- Title of the Main Card -->
-                    <p class="font-semibold text-gray-600 dark:text-gray-300">
+                    <p class="text-sm font-semibold text-gray-900 dark:text-white">
                         {{ $item->getName() }}
                     </p>
 
                     <!-- Info of the Main Card -->
-                    <p class="text-gray-600 dark:text-gray-300">
+                    <p class="text-xs text-gray-500 dark:text-gray-400">
                         {{ $item->getInfo() }}
                     </p>
                 </div>
 
-                <div class="box-shadow max-1580:grid-cols-3 mt-2 grid grid-cols-4 flex-wrap justify-between gap-x-12 gap-y-6 rounded bg-white p-4 dark:bg-gray-900 max-xl:grid-cols-2 max-lg:gap-y-4 max-sm:grid-cols-1">
+                <div class="attio-grid-card max-1580:grid-cols-3 mt-2.5 grid grid-cols-4 flex-wrap justify-between gap-4 p-4 max-xl:grid-cols-2 max-sm:grid-cols-1">
                     <!-- Menus cards -->
                     @foreach ($item->getChildren() as $key => $child)
-                        <a 
-                            class="flex max-w-[360px] items-center gap-2 rounded-lg p-2 transition-all hover:bg-gray-100 dark:hover:bg-gray-950"
+                        <a
+                            class="flex items-center gap-3 rounded-lg p-2.5 transition-colors hover:bg-gray-50 dark:hover:bg-gray-950"
                             href="{{ route('admin.configuration.index', ($item->getKey() . '/' . $key)) }}"
                         >
                             @if ($icon = $child->getIcon())
-                                <div class="rounded-lg bg-gray-100 p-3 dark:bg-gray-800">
-                                    <i class="{{ $child->getIcon() }} text-3xl "></i>
+                                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-600 dark:border-gray-800 dark:bg-gray-800 dark:text-gray-300">
+                                    <i class="{{ $child->getIcon() }} text-xl"></i>
                                 </div>
                             @endif
 
-                            <div class="grid">
-                                <p class="mb-1.5 text-base font-semibold text-gray-800 dark:text-white">
+                            <div class="grid min-w-0">
+                                <p class="truncate text-sm font-medium text-gray-900 dark:text-white">
                                     {{ $child->getName() }}
                                 </p>
-                                
-                                <p class="text-xs text-gray-600 dark:text-gray-300">
+
+                                <p class="truncate text-xs text-gray-500 dark:text-gray-400">
                                     {{ $child->getInfo() }}
                                 </p>
                             </div>
@@ -86,13 +89,15 @@
 
     @pushOnce('scripts')
         <script type="text/x-template" id="v-configuration-search-template">
-            <div class="relative flex w-[525px] max-w-[525px] items-center max-lg:w-[400px]">
-                <i class="icon-search absolute top-1.5 flex items-center text-2xl ltr:left-3 rtl:right-3"></i>
+            <div class="attio-input-wrap relative" style="width: 340px;">
+                <svg class="attio-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                </svg>
 
-                <input 
+                <input
                     type="text"
-                    class="peer block w-full rounded-lg border border-gray-300 bg-white px-10 py-1.5 leading-6 text-gray-600 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 dark:focus:border-gray-400"
-                    :class="{'border-gray-400': isDropdownOpen}"
+                    class="attio-input has-icon"
                     placeholder="@lang('admin::app.configuration.index.search')"
                     v-model.lazy="searchTerm"
                     @click="searchTerm.length >= 2 ? isDropdownOpen = true : {}"
@@ -100,7 +105,7 @@
                 >
 
                 <div
-                    class="absolute top-10 z-10 w-full rounded-lg border bg-white shadow-[0px_0px_0px_0px_rgba(0,0,0,0.10),0px_1px_3px_0px_rgba(0,0,0,0.10),0px_5px_5px_0px_rgba(0,0,0,0.09),0px_12px_7px_0px_rgba(0,0,0,0.05),0px_22px_9px_0px_rgba(0,0,0,0.01),0px_34px_9px_0px_rgba(0,0,0,0.00)] dark:border-gray-800 dark:bg-gray-900"
+                    class="attio-grid-card absolute top-10 z-10 w-full"
                     v-if="isDropdownOpen"
                 >
                     <template v-if="isLoading">

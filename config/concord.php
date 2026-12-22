@@ -15,7 +15,6 @@ use Webkul\Product\Providers\ModuleServiceProvider as ProductModuleServiceProvid
 use Webkul\Quote\Providers\ModuleServiceProvider as QuoteModuleServiceProvider;
 use Webkul\Tag\Providers\ModuleServiceProvider as TagModuleServiceProvider;
 use Webkul\User\Providers\ModuleServiceProvider as UserModuleServiceProvider;
-use Webkul\VoIP\Providers\ModuleServiceProvider as VoIPModuleServiceProvider;
 use Webkul\Warehouse\Providers\ModuleServiceProvider as WarehouseModuleServiceProvider;
 use Webkul\WebForm\Providers\ModuleServiceProvider as WebFormModuleServiceProvider;
 use Webkul\WhatsApp\Providers\ModuleServiceProvider as WhatsAppModuleServiceProvider;
@@ -42,7 +41,6 @@ return [
         WebFormModuleServiceProvider::class,
         WhatsAppModuleServiceProvider::class,
         WhatsAppBroadcastModuleServiceProvider::class,
-        VoIPModuleServiceProvider::class,
     ],
 
     'register_route_models' => true,

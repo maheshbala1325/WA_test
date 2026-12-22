@@ -132,142 +132,6 @@ class BroadcastController extends Controller
     }
 
     /**
-     * Submit a new template request to Meta Cloud API.
-     */
-    public function submitTemplate(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:512', 'regex:/^[a-z0-9_]+$/'],
-            'language' => ['required', 'string', 'max:32'],
-            'category' => ['required', 'in:MARKETING,UTILITY,AUTHENTICATION'],
-            'body' => ['required', 'string', 'max:1024'],
-        ], [
-            'name.regex' => 'Template name must use lowercase letters, numbers, and underscores only (e.g. offer_update).',
-        ]);
-
-        $businessAccountId = config('whatsapp.business_account_id');
-        $accessToken = config('whatsapp.access_token');
-
-        if (empty($businessAccountId) || empty($accessToken)) {
-            return response()->json([
-                'message' => 'Meta WhatsApp Business Account ID (WHATSAPP_BUSINESS_ACCOUNT_ID) and Access Token (WHATSAPP_ACCESS_TOKEN) must be configured in .env before submitting templates to Meta.',
-            ], 422);
-        }
-
-        $result = $this->whatsAppService->submitTemplate(
-            $businessAccountId,
-            $validated['name'],
-            $validated['language'],
-            $validated['category'],
-            $validated['body']
-        );
-
-        if (empty($result['ok'])) {
-            $errorMessage = data_get($result, 'body.error.error_user_msg')
-                ?: data_get($result, 'body.error.message')
-                ?: 'Failed to submit template to Meta.';
-
-            return response()->json([
-                'message' => $errorMessage,
-                'meta' => $result['body'] ?? null,
-            ], 422);
-        }
-
-        $template = WhatsAppTemplate::updateOrCreate(
-            [
-                'name' => $validated['name'],
-                'language' => $validated['language'],
-            ],
-            [
-                'meta_template_id' => data_get($result, 'body.id'),
-                'category' => $validated['category'],
-                'status' => strtoupper((string) data_get($result, 'body.status', 'PENDING')),
-                'body' => $validated['body'],
-                'components' => [
-                    [
-                        'type' => 'BODY',
-                        'text' => $validated['body'],
-                    ],
-                ],
-                'synced_at' => now(),
-            ]
-        );
-
-        $templates = WhatsAppTemplate::orderByDesc('id')->get();
-
-        return response()->json([
-            'data' => $template,
-            'templates' => $templates,
-            'count' => $templates->count(),
-            'message' => trans('whatsapp_broadcast::app.index.templates-modal.submit-success'),
-        ]);
-    }
-
-    /**
-     * Sync templates from Meta Business Manager into local database.
-     */
-    public function syncTemplates(): JsonResponse
-    {
-        $businessAccountId = config('whatsapp.business_account_id');
-        $accessToken = config('whatsapp.access_token');
-
-        if (empty($businessAccountId) || empty($accessToken)) {
-            return response()->json([
-                'message' => 'Meta WhatsApp Business Account ID (WHATSAPP_BUSINESS_ACCOUNT_ID) and Access Token (WHATSAPP_ACCESS_TOKEN) must be configured in .env before syncing templates from Meta.',
-            ], 422);
-        }
-
-        $result = $this->whatsAppService->fetchTemplates($businessAccountId);
-
-        if (empty($result['ok'])) {
-            $errorMessage = data_get($result, 'body.error.error_user_msg')
-                ?: data_get($result, 'body.error.message')
-                ?: 'Failed to fetch templates from Meta.';
-
-            return response()->json([
-                'message' => $errorMessage,
-                'meta' => $result['body'] ?? null,
-            ], 422);
-        }
-
-        $items = data_get($result, 'body.data', []);
-        $now = now();
-
-        foreach ($items as $item) {
-            if (empty($item['name'])) {
-                continue;
-            }
-
-            $components = $item['components'] ?? [];
-            $bodyText = collect($components)
-                ->firstWhere('type', 'BODY')['text'] ?? null;
-
-            WhatsAppTemplate::updateOrCreate(
-                [
-                    'name' => $item['name'],
-                    'language' => $item['language'] ?? 'en_US',
-                ],
-                [
-                    'meta_template_id' => $item['id'] ?? null,
-                    'category' => $item['category'] ?? 'MARKETING',
-                    'status' => strtoupper((string) ($item['status'] ?? 'PENDING')),
-                    'body' => $bodyText,
-                    'components' => $components,
-                    'synced_at' => $now,
-                ]
-            );
-        }
-
-        $templates = WhatsAppTemplate::orderByDesc('id')->get();
-
-        return response()->json([
-            'data' => $templates,
-            'count' => $templates->count(),
-            'message' => trans('whatsapp_broadcast::app.index.templates-modal.sync-success'),
-        ]);
-    }
-
-    /**
      * Upload a header media file to Meta Cloud API and return its temporary media ID.
      */
     public function uploadTemplateMedia(Request $request): JsonResponse
@@ -502,5 +366,54 @@ class BroadcastController extends Controller
                 ];
             }
         }
+    }
+
+    /**
+     * Global Mega Search endpoint for WhatsApp broadcast campaigns.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->query('query', ''));
+        if (mb_strlen($query) < 2) {
+            return response()->json(['data' => []]);
+        }
+
+        $like = '%'.addcslashes($query, '%_\\').'%';
+
+        $campaigns = WhatsAppBroadcastCampaign::query()
+            ->where(function ($q) use ($like) {
+                $q->where('name', 'like', $like)
+                    ->orWhere('template_name', 'like', $like)
+                    ->orWhere('status', 'like', $like);
+            })
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get([
+                'id',
+                'name',
+                'template_name',
+                'recipients_count',
+                'sent_count',
+                'delivered_count',
+                'read_count',
+                'failed_count',
+                'status',
+                'created_at',
+            ]);
+
+        return response()->json([
+            'data' => $campaigns->map(fn (WhatsAppBroadcastCampaign $c) => [
+                'id'               => $c->id,
+                'name'             => $c->name,
+                'template_name'    => $c->template_name,
+                'recipients_count' => (int) $c->recipients_count,
+                'sent_count'       => (int) $c->sent_count,
+                'delivered_count'  => (int) $c->delivered_count,
+                'read_count'       => (int) $c->read_count,
+                'failed_count'     => (int) $c->failed_count,
+                'status'           => $c->status,
+                'created_at'       => $c->created_at?->format('Y-m-d H:i'),
+            ])->values(),
+        ]);
     }
 }

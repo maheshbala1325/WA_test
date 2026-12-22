@@ -13,7 +13,7 @@ return [
     ],
 
     'index' => [
-        'title' => 'WhatsApp Broadcast (Meta Cloud API)',
+        'title' => 'WhatsApp Broadcast',
         'templates-btn' => 'Templates',
         'new-campaign-btn' => '+ New Broadcast Campaign',
         'no-campaigns' => 'No broadcast campaigns yet.',

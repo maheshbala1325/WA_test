@@ -158,7 +158,7 @@
                                                             <x-slot:toggle>
                                                                 <button
                                                                     type="button"
-                                                                    class="inline-flex w-full cursor-pointer appearance-none items-center justify-between gap-x-2 rounded-md border bg-white px-2.5 py-1.5 text-center leading-6 text-gray-600 transition-all marker:shadow hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 dark:focus:border-gray-400"
+                                                                    class="attio-filter-select-btn"
                                                                 >
                                                                     <!-- If Allow Multiple Values -->
                                                                     <span
@@ -170,13 +170,15 @@
 
                                                                     <!-- If Allow Single Value -->
                                                                     <span
-                                                                        class="text-sm text-gray-400 dark:text-gray-400"
+                                                                        class="text-sm text-gray-500 dark:text-gray-300"
                                                                         v-text="getColumnFilterableOptions(column).find((option => option.value == getAppliedColumnValues(column.index)))?.label ?? (getAppliedColumnValues(column.index) === 'null' ? 'Is Empty' : '@lang('admin::app.components.datagrid.filters.select')')"
                                                                         v-else
                                                                     >
                                                                     </span>
 
-                                                                    <span class="icon-down-arrow text-2xl"></span>
+                                                                    <svg class="h-4 w-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                                        <path d="m6 9 6 6 6-6"></path>
+                                                                    </svg>
                                                                 </button>
                                                             </x-slot>
 
@@ -239,55 +241,55 @@
                                                         </div>
                                                     </div>
 
-                                                    <!-- Quick Options -->
-                                                    <div class="mt-1.5 grid grid-cols-2 gap-1.5">
-                                                        <p
-                                                            class="cursor-pointer rounded-md border px-3 py-2 text-center text-sm font-medium leading-6 text-gray-600 transition-all hover:border-gray-400 dark:border-gray-800 dark:text-gray-300 dark:hover:border-gray-400"
-                                                            v-for="option in column.filterable_options"
-                                                            v-text="option.label"
-                                                            @click="addFilter(
-                                                                $event,
-                                                                column,
-                                                                { quickFilter: { isActive: true, selectedFilter: option } }
-                                                            )"
-                                                        >
-                                                        </p>
-                                                    </div>
+                                                     <!-- Quick Options -->
+                                                     <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+                                                         <p
+                                                             class="attio-filter-preset-btn"
+                                                             v-for="option in column.filterable_options"
+                                                             v-text="option.label"
+                                                             @click="addFilter(
+                                                                 $event,
+                                                                 column,
+                                                                 { quickFilter: { isActive: true, selectedFilter: option } }
+                                                             )"
+                                                         >
+                                                         </p>
+                                                     </div>
 
-                                                    <!-- From / To Pickers -->
-                                                    <div class="mt-1.5 grid grid-cols-2 gap-1.5">
-                                                        <x-admin::flat-picker.date ::allow-input="false">
-                                                            <input
-                                                                type="date"
-                                                                :name="`${column.index}[from]`"
-                                                                value=""
-                                                                class="flex min-h-[39px] w-full rounded-md border px-3 py-2 text-sm text-gray-600 transition-all hover:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 ltr:pr-8 rtl:pl-8"
-                                                                :placeholder="column.label"
-                                                                :ref="`${column.index}[from]`"
-                                                                @change="addFilter(
-                                                                    $event,
-                                                                    column,
-                                                                    { range: { name: 'from' }, quickFilter: { isActive: false } }
-                                                                )"
-                                                            />
-                                                        </x-admin::flat-picker.date>
+                                                     <!-- From / To Pickers -->
+                                                     <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+                                                         <x-admin::flat-picker.date ::allow-input="false">
+                                                             <input
+                                                                 type="date"
+                                                                 :name="`${column.index}[from]`"
+                                                                 value=""
+                                                                 class="attio-input w-full"
+                                                                 :placeholder="column.label"
+                                                                 :ref="`${column.index}[from]`"
+                                                                 @change="addFilter(
+                                                                     $event,
+                                                                     column,
+                                                                     { range: { name: 'from' }, quickFilter: { isActive: false } }
+                                                                 )"
+                                                             />
+                                                         </x-admin::flat-picker.date>
 
-                                                        <x-admin::flat-picker.date ::allow-input="false">
-                                                            <input
-                                                                type="date"
-                                                                :name="`${column.index}[to]`"
-                                                                value=""
-                                                                class="flex min-h-[39px] w-full rounded-md border px-3 py-2 text-sm text-gray-600 transition-all hover:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 ltr:pr-8 rtl:pl-8"
-                                                                :placeholder="column.label"
-                                                                :ref="`${column.index}[to]`"
-                                                                @change="addFilter(
-                                                                    $event,
-                                                                    column,
-                                                                    { range: { name: 'to' }, quickFilter: { isActive: false } }
-                                                                )"
-                                                            />
-                                                        </x-admin::flat-picker.date>
-                                                    </div>
+                                                         <x-admin::flat-picker.date ::allow-input="false">
+                                                             <input
+                                                                 type="date"
+                                                                 :name="`${column.index}[to]`"
+                                                                 value=""
+                                                                 class="attio-input w-full"
+                                                                 :placeholder="column.label"
+                                                                 :ref="`${column.index}[to]`"
+                                                                 @change="addFilter(
+                                                                     $event,
+                                                                     column,
+                                                                     { range: { name: 'to' }, quickFilter: { isActive: false } }
+                                                                 )"
+                                                             />
+                                                         </x-admin::flat-picker.date>
+                                                     </div>
 
                                                     <!-- Applied Tags -->
                                                     <div class="mt-2 mb-4 flex flex-wrap gap-2" v-if="findAppliedColumn(column.index)">
@@ -327,14 +329,32 @@
                                                         </div>
                                                     </div>
 
+                                                    <!-- Quick Options -->
+                                                    <div
+                                                        v-if="column.filterable_options && column.filterable_options.length"
+                                                        class="mt-1.5 grid grid-cols-2 gap-1.5"
+                                                    >
+                                                        <p
+                                                            class="attio-filter-preset-btn"
+                                                            v-for="option in column.filterable_options"
+                                                            v-text="option.label"
+                                                            @click="addFilter(
+                                                                $event,
+                                                                column,
+                                                                { quickFilter: { isActive: true, selectedFilter: option } }
+                                                            )"
+                                                        >
+                                                        </p>
+                                                    </div>
+
                                                     <div class="mt-1.5 grid gap-1.5">
                                                         <x-admin::flat-picker.date ::allow-input="false">
                                                             <input
                                                                 type="date"
                                                                 :name="column.index"
                                                                 value=""
-                                                                class="flex min-h-[39px] w-full rounded-md border px-3 py-2 text-sm text-gray-600 transition-all hover:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400"
-                                                                :placeholder="column.label"
+                                                                class="attio-input w-full"
+                                                                placeholder="Select Date"
                                                                 :ref="column.index"
                                                                 @change="addFilter($event, column)"
                                                             />
@@ -534,7 +554,7 @@
                                                             <x-slot:toggle>
                                                                 <button
                                                                     type="button"
-                                                                    class="inline-flex w-full cursor-pointer appearance-none items-center justify-between gap-x-2 rounded-md border bg-white px-2.5 py-1.5 text-center leading-6 text-gray-600 transition-all marker:shadow hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 dark:focus:border-gray-400"
+                                                                    class="attio-filter-select-btn"
                                                                 >
                                                                     <!-- If Allow Multiple Values -->
                                                                     <span
@@ -546,13 +566,15 @@
 
                                                                     <!-- If Allow Single Value -->
                                                                     <span
-                                                                        class="text-sm text-gray-400 dark:text-gray-400"
+                                                                        class="text-sm text-gray-500 dark:text-gray-300"
                                                                         v-text="getColumnFilterableOptions(column).find((option => option.value == getAppliedColumnValues(column.index)))?.label ?? (getAppliedColumnValues(column.index) === 'null' ? 'Is Empty' : '@lang('admin::app.components.datagrid.filters.select')')"
                                                                         v-else
                                                                     >
                                                                     </span>
 
-                                                                    <span class="icon-down-arrow text-2xl"></span>
+                                                                    <svg class="h-4 w-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                                        <path d="m6 9 6 6 6-6"></path>
+                                                                    </svg>
                                                                 </button>
                                                             </x-slot>
 
@@ -658,7 +680,7 @@
                                                     <div class="mb-2 mt-1.5 flex items-center gap-1.5">
                                                         <input
                                                             type="text"
-                                                            class="block w-full rounded-md border bg-white px-2 py-1.5 text-sm leading-6 text-gray-600 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 dark:focus:border-gray-400"
+                                                            class="attio-input flex-1"
                                                             :name="column.index"
                                                             :placeholder="column.label"
                                                             @change="addFilter($event, column)"
@@ -666,7 +688,7 @@
 
                                                         <button
                                                             type="button"
-                                                            class="cursor-pointer whitespace-nowrap rounded-md border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs font-semibold text-sky-700 transition-all hover:bg-sky-100 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300"
+                                                            class="attio-filter-empty-btn"
                                                             @click="addFilter('null', column)"
                                                             title="Filter records where this field is empty"
                                                         >
@@ -868,10 +890,10 @@
                         </template>
                     </x-slot>
 
-                    <x-slot:footer class="!pb-3">
+                    <x-slot:footer>
                         <!-- Buttons Panel -->
                         <div
-                            class="flex justify-end gap-2 px-2 pt-3"
+                            class="flex items-center justify-end gap-2"
                             v-if="! isShowSavedFilters"
                         >
                             <!-- Save Filter Button -->
@@ -879,16 +901,16 @@
                                 type="button"
                                 v-if="hasAnyColumn"
                                 @click="isShowSavedFilters = ! isShowSavedFilters"
-                                class="text-gray-900 dark:text-white"
+                                class="attio-btn-outline"
                                 :disabled="isFilterDirty || ! filters.columns.length > 0"
                             >
                                 @{{ applied.savedFilterId ? '@lang('admin::app.components.datagrid.toolbar.filter.update-filter')' : '@lang('admin::app.components.datagrid.toolbar.filter.save-filter')' }}
                             </button>
-                            
+
                             <!-- Apply Filter Button -->
                             <button
                                 type="button"
-                                class="primary-button"
+                                class="attio-btn-primary"
                                 @click="applyFilters"
                                 :disabled="! isFilterDirty"
                             >
@@ -899,11 +921,11 @@
                         <!-- Save Filter Form Submit Button -->
                         <div
                             v-else
-                            class="flex justify-end gap-1 px-2 pt-3"
+                            class="flex justify-end gap-2"
                         >
                             <button
                                 type="button"
-                                class="primary-button"
+                                class="attio-btn-primary"
                                 aria-label="@lang('admin::app.components.datagrid.toolbar.filter.save-btn')"
                                 :disabled="savedFilters.params.filters.columns.every(column => column.value.length === 0)"
                                 @click="handleSaveFilterForm"
@@ -1338,10 +1360,9 @@
 
                     if (typeof appliedColumn.value === 'string') {
                         const availableColumn = this.available.columns.find(column => column.index === appliedColumn.index);
+                        const option = availableColumn?.filterable_options?.find(option => option.name === appliedColumn.value);
 
-                        if (availableColumn.filterable_type === 'date_range' || availableColumn.filterable_type === 'datetime_range') {
-                            const option = availableColumn.filterable_options.find(option => option.name === appliedColumn.value);
-
+                        if (option) {
                             return option.label;
                         }
 

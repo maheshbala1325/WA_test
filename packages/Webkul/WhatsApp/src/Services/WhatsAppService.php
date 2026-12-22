@@ -140,27 +140,37 @@ class WhatsAppService
 
     /**
      * Submit a new message template to Meta WhatsApp Business Management API.
+     *
+     * @param  array<int|string, string|null>  $bodyExamples
+     * @param  array<string, mixed>  $options
      */
     public function submitTemplate(
         string $businessAccountId,
         string $name,
         string $language,
         string $category,
-        string $body
+        string $body,
+        array $bodyExamples = [],
+        array $options = []
     ): array {
         $url = "https://graph.facebook.com/{$this->apiVersion}/{$businessAccountId}/message_templates";
+
+        $variableType = strtolower(trim((string) ($options['variable_type'] ?? 'number'))) === 'name'
+            ? 'name'
+            : 'number';
+
+        $components = $this->buildSubmitTemplateComponents($body, $bodyExamples, $options, $variableType);
 
         $payload = [
             'name' => $name,
             'language' => $language,
             'category' => $category,
-            'components' => [
-                [
-                    'type' => 'BODY',
-                    'text' => $body,
-                ],
-            ],
+            'components' => $components,
         ];
+
+        if ($variableType === 'name') {
+            $payload['parameter_format'] = 'NAMED';
+        }
 
         try {
             $response = Http::withToken($this->accessToken)
@@ -180,6 +190,7 @@ class WhatsAppService
                 'ok' => $response->successful(),
                 'status' => $response->status(),
                 'body' => $response->json(),
+                'submitted_components' => $components,
             ];
         } catch (\Throwable $e) {
             Log::error('WhatsApp template submission exception: '.$e->getMessage());
@@ -188,6 +199,89 @@ class WhatsAppService
                 'ok' => false,
                 'status' => 500,
                 'body' => ['error' => ['message' => $e->getMessage()]],
+                'submitted_components' => $components,
+            ];
+        }
+    }
+
+    /**
+     * Upload a sample header media file using Meta's Resumable Upload API to get a header_handle.
+     *
+     * @return array{ok: bool, handle?: string, message?: string}
+     */
+    public function uploadTemplateHeaderMedia(string $filePath, string $mimeType, int $fileSize, ?string $fileName = null): array
+    {
+        if (! file_exists($filePath) || $fileSize <= 0) {
+            return [
+                'ok' => false,
+                'message' => 'Selected header media file could not be read.',
+            ];
+        }
+
+        $appId = $this->resolveMetaAppId();
+
+        if (! $appId) {
+            return [
+                'ok' => false,
+                'message' => 'WHATSAPP_APP_ID is required to upload sample media headers for templates. Add WHATSAPP_APP_ID to your environment settings.',
+            ];
+        }
+
+        try {
+            $sessionQuery = http_build_query([
+                'file_name' => $fileName ?: basename($filePath),
+                'file_length' => $fileSize,
+                'file_type' => $mimeType,
+            ]);
+
+            $sessionResponse = Http::withToken($this->accessToken)
+                ->acceptJson()
+                ->timeout(20)
+                ->post("https://graph.facebook.com/{$this->apiVersion}/{$appId}/uploads?{$sessionQuery}");
+
+            if (! $sessionResponse->successful() || empty($sessionResponse->json('id'))) {
+                $msg = data_get($sessionResponse->json(), 'error.error_user_msg')
+                    ?: data_get($sessionResponse->json(), 'error.message')
+                    ?: 'Failed to start Meta resumable upload session.';
+
+                return ['ok' => false, 'message' => $msg];
+            }
+
+            $uploadSessionId = (string) $sessionResponse->json('id');
+            $binary = file_get_contents($filePath);
+
+            if ($binary === false) {
+                return ['ok' => false, 'message' => 'Unable to read uploaded file contents.'];
+            }
+
+            $uploadResponse = Http::withHeaders([
+                'Authorization' => 'OAuth '.$this->accessToken,
+                'file_offset' => '0',
+            ])
+                ->withBody($binary, $mimeType)
+                ->timeout(45)
+                ->post("https://graph.facebook.com/{$this->apiVersion}/{$uploadSessionId}");
+
+            $handle = (string) $uploadResponse->json('h', '');
+
+            if (! $uploadResponse->successful() || $handle === '') {
+                $msg = data_get($uploadResponse->json(), 'error.error_user_msg')
+                    ?: data_get($uploadResponse->json(), 'error.message')
+                    ?: 'Failed to finalize Meta template media upload.';
+
+                return ['ok' => false, 'message' => $msg];
+            }
+
+            return [
+                'ok' => true,
+                'handle' => $handle,
+            ];
+        } catch (\Throwable $e) {
+            Log::error('WhatsApp template header media upload exception: '.$e->getMessage());
+
+            return [
+                'ok' => false,
+                'message' => 'Meta media upload failed: '.$e->getMessage(),
             ];
         }
     }
@@ -203,7 +297,10 @@ class WhatsAppService
             $response = Http::withToken($this->accessToken)
                 ->acceptJson()
                 ->timeout(20)
-                ->get($url, ['limit' => $limit]);
+                ->get($url, [
+                    'limit' => $limit,
+                    'fields' => 'id,name,language,category,status,rejected_reason,components',
+                ]);
 
             if ($response->failed()) {
                 Log::error('WhatsApp template fetch failed', [
@@ -412,6 +509,297 @@ class WhatsAppService
                 'ok' => false,
                 'message' => 'Could not reach Meta Graph API: '.$e->getMessage(),
             ];
+        }
+    }
+
+    /**
+     * Resolve ordered sample values for numbered {{1}}, {{2}}, ... placeholders in a template body.
+     *
+     * @param  array<int|string, string|null>  $bodyExamples
+     * @return list<string>
+     */
+    public function resolveBodyExampleValues(string $body, array $bodyExamples = []): array
+    {
+        if (! preg_match_all('/\{\{(\d+)\}\}/', $body, $matches) || empty($matches[1])) {
+            return [];
+        }
+
+        $indices = array_values(array_unique(array_map('intval', $matches[1])));
+        sort($indices);
+
+        $isList = array_is_list($bodyExamples);
+        $resolved = [];
+
+        foreach ($indices as $pos => $index) {
+            $candidate = $isList
+                ? ($bodyExamples[$index - 1] ?? ($bodyExamples[$pos] ?? null))
+                : ($bodyExamples["{{{$index}}}"] ?? $bodyExamples[$index] ?? $bodyExamples[(string) $index] ?? null);
+
+            $value = trim((string) $candidate);
+
+            if ($value === '') {
+                $value = $index === 1 ? 'John' : "Sample {$index}";
+            }
+
+            $resolved[] = $value;
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * Build Meta template components payload from body, examples, header, footer, and buttons.
+     *
+     * @param  array<int|string, string|null>  $bodyExamples
+     * @param  array<string, mixed>  $options
+     * @return list<array<string, mixed>>
+     */
+    public function buildSubmitTemplateComponents(
+        string $body,
+        array $bodyExamples = [],
+        array $options = [],
+        string $variableType = 'number'
+    ): array {
+        $components = [];
+
+        $headerComponent = $this->buildHeaderSubmitComponent($options, $variableType);
+        if ($headerComponent !== null) {
+            $components[] = $headerComponent;
+        }
+
+        $components[] = $this->buildBodySubmitComponent($body, $bodyExamples, $variableType);
+
+        $footerText = trim((string) ($options['footer_text'] ?? ''));
+        if ($footerText !== '') {
+            $components[] = [
+                'type' => 'FOOTER',
+                'text' => $footerText,
+            ];
+        }
+
+        $buttonsComponent = $this->buildButtonsSubmitComponent($options['buttons'] ?? []);
+        if ($buttonsComponent !== null) {
+            $components[] = $buttonsComponent;
+        }
+
+        return $components;
+    }
+
+    /**
+     * Build the HEADER component for template submission when configured.
+     *
+     * @param  array<string, mixed>  $options
+     * @return array<string, mixed>|null
+     */
+    protected function buildHeaderSubmitComponent(array $options, string $variableType): ?array
+    {
+        $headerType = strtoupper(trim((string) ($options['header_type'] ?? 'NONE')));
+
+        if ($headerType === 'TEXT') {
+            $headerText = trim((string) ($options['header_text'] ?? ''));
+
+            if ($headerText === '') {
+                return null;
+            }
+
+            $component = [
+                'type' => 'HEADER',
+                'format' => 'TEXT',
+                'text' => $headerText,
+            ];
+
+            $headerSample = trim((string) ($options['header_sample'] ?? ''));
+
+            if ($variableType === 'name') {
+                if (preg_match('/\{\{([a-z][a-z0-9_]*)\}\}/', $headerText, $match)) {
+                    $component['example'] = [
+                        'header_text_named_params' => [[
+                            'param_name' => $match[1],
+                            'example' => $headerSample !== '' ? $headerSample : 'John',
+                        ]],
+                    ];
+                }
+            } elseif (preg_match('/\{\{\d+\}\}/', $headerText)) {
+                $component['example'] = [
+                    'header_text' => [$headerSample !== '' ? $headerSample : 'John'],
+                ];
+            }
+
+            return $component;
+        }
+
+        if (in_array($headerType, ['IMAGE', 'VIDEO', 'DOCUMENT'], true)) {
+            $handle = trim((string) ($options['header_media_handle'] ?? ''));
+
+            if ($handle === '') {
+                return null;
+            }
+
+            return [
+                'type' => 'HEADER',
+                'format' => $headerType,
+                'example' => [
+                    'header_handle' => [$handle],
+                ],
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Build the BODY component for template submission with positional or named examples.
+     *
+     * @param  array<int|string, string|null>  $bodyExamples
+     * @return array<string, mixed>
+     */
+    protected function buildBodySubmitComponent(string $body, array $bodyExamples, string $variableType): array
+    {
+        $component = [
+            'type' => 'BODY',
+            'text' => $body,
+        ];
+
+        if ($variableType === 'name') {
+            if (preg_match_all('/\{\{([a-z][a-z0-9_]*)\}\}/', $body, $matches) && ! empty($matches[1])) {
+                $names = array_values(array_unique($matches[1]));
+                $namedParams = [];
+
+                foreach ($names as $pos => $paramName) {
+                    $candidate = $bodyExamples["{{{$paramName}}}"]
+                        ?? $bodyExamples[$paramName]
+                        ?? (array_is_list($bodyExamples) ? ($bodyExamples[$pos] ?? null) : null);
+
+                    $sample = trim((string) $candidate);
+                    if ($sample === '') {
+                        $sample = $pos === 0 ? 'John' : 'Sample '.($pos + 1);
+                    }
+
+                    $namedParams[] = [
+                        'param_name' => $paramName,
+                        'example' => $sample,
+                    ];
+                }
+
+                $component['example'] = [
+                    'body_text_named_params' => $namedParams,
+                ];
+            }
+
+            return $component;
+        }
+
+        $exampleValues = $this->resolveBodyExampleValues($body, $bodyExamples);
+        if ($exampleValues !== []) {
+            $component['example'] = [
+                'body_text' => [$exampleValues],
+            ];
+        }
+
+        return $component;
+    }
+
+    /**
+     * Build the BUTTONS component for template submission when buttons are provided.
+     *
+     * @param  mixed  $buttons
+     * @return array<string, mixed>|null
+     */
+    protected function buildButtonsSubmitComponent(mixed $buttons): ?array
+    {
+        if (! is_array($buttons) || empty($buttons)) {
+            return null;
+        }
+
+        $built = [];
+
+        foreach ($buttons as $button) {
+            if (! is_array($button)) {
+                continue;
+            }
+
+            $type = strtoupper(trim((string) ($button['type'] ?? '')));
+            $text = trim((string) ($button['text'] ?? ''));
+
+            if ($type === 'QUICK_REPLY' && $text !== '') {
+                $built[] = [
+                    'type' => 'QUICK_REPLY',
+                    'text' => $text,
+                ];
+            } elseif ($type === 'URL' && $text !== '') {
+                $url = trim((string) ($button['url'] ?? ''));
+                if ($url === '') {
+                    continue;
+                }
+
+                $entry = [
+                    'type' => 'URL',
+                    'text' => $text,
+                    'url' => $url,
+                ];
+
+                if (preg_match('/\{\{[^}]+\}\}/', $url)) {
+                    $exampleUrl = trim((string) ($button['example'] ?? ''));
+                    $entry['example'] = [
+                        $exampleUrl !== '' ? $exampleUrl : preg_replace('/\{\{[^}]+\}\}/', 'sample', $url),
+                    ];
+                }
+
+                $built[] = $entry;
+            } elseif ($type === 'PHONE_NUMBER' && $text !== '') {
+                $phone = trim((string) ($button['phone_number'] ?? ''));
+                if ($phone === '') {
+                    continue;
+                }
+
+                $built[] = [
+                    'type' => 'PHONE_NUMBER',
+                    'text' => $text,
+                    'phone_number' => $phone,
+                ];
+            } elseif ($type === 'COPY_CODE') {
+                $code = trim((string) ($button['example'] ?? ''));
+                $built[] = [
+                    'type' => 'COPY_CODE',
+                    'example' => $code !== '' ? $code : 'SAVE10',
+                ];
+            }
+
+            if (count($built) >= 10) {
+                break;
+            }
+        }
+
+        return $built === [] ? null : [
+            'type' => 'BUTTONS',
+            'buttons' => $built,
+        ];
+    }
+
+    /**
+     * Resolve Meta App ID from config or Graph API /app endpoint.
+     */
+    protected function resolveMetaAppId(): ?string
+    {
+        $configured = trim((string) (config('whatsapp.app_id') ?: env('WHATSAPP_APP_ID', '')));
+
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        try {
+            $response = Http::withToken($this->accessToken)
+                ->acceptJson()
+                ->timeout(10)
+                ->get("https://graph.facebook.com/{$this->apiVersion}/app", [
+                    'fields' => 'id',
+                ]);
+
+            $appId = trim((string) $response->json('id', ''));
+
+            return $appId !== '' ? $appId : null;
+        } catch (\Throwable) {
+            return null;
         }
     }
 }

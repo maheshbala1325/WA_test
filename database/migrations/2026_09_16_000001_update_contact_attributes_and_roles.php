@@ -10,11 +10,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // 1. Rename user_id attribute to 'Auura Agent' for persons & organizations
+        // 1. Rename user_id attribute to 'Sales Agent' for persons & organizations
         DB::table('attributes')
             ->where('code', 'user_id')
             ->whereIn('entity_type', ['persons', 'organizations'])
-            ->update(['name' => 'Auura Agent']);
+            ->update(['name' => 'Sales Agent']);
 
         // 2. Clean up 'Business Partner' to 'Partner' for contact_role
         $contactRoleAttr = DB::table('attributes')

@@ -36,6 +36,7 @@ return [
     'available_modules' => [
         'whatsapp' => 'WhatsApp Chat',
         'whatsapp_broadcast' => 'WhatsApp Broadcast',
+        'whatsapp_templates' => 'WhatsApp Templates',
         'customer_database' => 'Customers',
     ],
 ];

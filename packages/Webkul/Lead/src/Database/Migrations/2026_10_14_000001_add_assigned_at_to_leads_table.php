@@ -18,14 +18,14 @@ return new class extends Migration
             });
         }
 
-        // Backfill assigned_at from the latest "Updated Auura Agent" activity
+        // Backfill assigned_at from the latest "Updated Sales Agent" activity
         DB::statement("
             UPDATE leads l
             JOIN (
                 SELECT la.lead_id, MAX(a.created_at) as last_assigned_at
                 FROM activities a
                 JOIN lead_activities la ON a.id = la.activity_id
-                WHERE a.title = 'Updated Auura Agent'
+                WHERE a.title IN ('Updated Sales Agent', 'Updated Auura Agent')
                 GROUP BY la.lead_id
             ) act ON l.id = act.lead_id
             SET l.assigned_at = act.last_assigned_at

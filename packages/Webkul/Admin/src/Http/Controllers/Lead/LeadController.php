@@ -38,7 +38,6 @@ use Webkul\DataGrid\Enums\DateRangeOptionEnum;
 use Webkul\Lead\Contracts\Lead;
 use Webkul\Lead\Helpers\MagicAI;
 use Webkul\Lead\Jobs\ProcessLeadImportJob;
-use Webkul\Lead\Models\AuuraEnquiryScheme;
 use Webkul\Lead\Models\LeadImportBatch;
 use Webkul\Lead\Repositories\LeadRepository;
 use Webkul\Lead\Repositories\PipelineRepository;
@@ -46,7 +45,6 @@ use Webkul\Lead\Repositories\ProductRepository;
 use Webkul\Lead\Repositories\SourceRepository;
 use Webkul\Lead\Repositories\StageRepository;
 use Webkul\Lead\Repositories\TypeRepository;
-use Webkul\Lead\Services\AuuraCustomerService;
 use Webkul\Lead\Services\MagicAIService;
 use Webkul\Quote\Repositories\QuoteItemRepository;
 use Webkul\Quote\Repositories\QuoteRepository;
@@ -108,17 +106,6 @@ class LeadController extends Controller
         }
 
         if (request()->ajax()) {
-            $targetPipelineId = ($pipelineId && $pipelineId !== 'all') ? (int) $pipelineId : null;
-            $syncKey = 'auura_sync_pipeline_'.($targetPipelineId ?? 'all');
-            if (! cache()->has($syncKey)) {
-                cache()->put($syncKey, true, now()->addMinutes(5));
-                try {
-                    app(AuuraCustomerService::class)->syncOpenLeadsFromAuura($targetPipelineId);
-                } catch (\Throwable $e) {
-                    // Fail gracefully so table loading is never interrupted
-                }
-            }
-
             return datagrid(LeadDataGrid::class)->process();
         }
 
@@ -166,17 +153,6 @@ class LeadController extends Controller
             $pipeline = $this->pipelineRepository->find($pipelineId) ?: $this->pipelineRepository->getDefaultPipeline();
         } else {
             $pipeline = $this->pipelineRepository->getDefaultPipeline();
-        }
-
-        // Sync open leads in this pipeline with Auura scheme assignments before reading stages for Kanban (throttled to 5 min cooldown)
-        $syncKey = 'auura_sync_pipeline_'.($pipeline?->id ?? 'all');
-        if (! cache()->has($syncKey)) {
-            cache()->put($syncKey, true, now()->addMinutes(5));
-            try {
-                app(AuuraCustomerService::class)->syncOpenLeadsFromAuura($pipeline?->id);
-            } catch (\Throwable $e) {
-                // Fail gracefully so Kanban loading is never interrupted
-            }
         }
 
         if (request()->query('pipeline_stage_id')) {
@@ -234,12 +210,6 @@ class LeadController extends Controller
                         $personQ->where('name', 'like', "%{$searchTerm}%")
                             ->orWhere('contact_numbers', 'like', "%{$searchTerm}%")
                             ->orWhere('emails', 'like', "%{$searchTerm}%");
-                    });
-
-                    $q->orWhereHas('enquiry_schemes', function ($schemeQ) use ($searchTerm) {
-                        $schemeQ->where('scheme_id', 'like', "%{$searchTerm}%")
-                            ->orWhere('service_name', 'like', "%{$searchTerm}%")
-                            ->orWhere('plan', 'like', "%{$searchTerm}%");
                     });
 
                     $q->orWhereHas('products.product', function ($productQ) use ($searchTerm) {
@@ -312,7 +282,6 @@ class LeadController extends Controller
                     'stage',
                     'attribute_values',
                     'products.product',
-                    'enquiry_schemes',
                 ])->orderBy('updated_at', 'desc')->paginate(10)),
 
                 'meta' => [
@@ -646,22 +615,7 @@ class LeadController extends Controller
     public function view(int $id)
     {
         $lead = $this->leadRepository->findOrFail($id);
-        $lead->load(['products.product', 'person', 'stage', 'enquiry_schemes']);
-
-        /*
-        // Check if customer was assigned a scheme in Auura App; if so, sync scheme and update to won (commented out per requirement)
-        if ($lead->stage?->code !== 'won') {
-            try {
-                $synced = app(AuuraCustomerService::class)->syncCustomerSchemesFromAuura($lead);
-                if ($synced) {
-                    $lead->refresh();
-                    $lead->load(['products.product', 'person', 'stage', 'enquiry_schemes']);
-                }
-            } catch (\Throwable $e) {
-                // Fail gracefully so view display is never interrupted
-            }
-        }
-        */
+        $lead->load(['products.product', 'person', 'stage']);
 
         $userIds = bouncer()->getAuthorizedUserIds();
 
@@ -762,11 +716,11 @@ class LeadController extends Controller
             }
         }
 
-        // Auura Services Chits lock: if already set to Chits, non-super-admins cannot change it
-        if (isset($data['primary_service_interest']) || isset($data['auura_services'])) {
-            $currentServiceVal = $existingLead->primary_service_interest ?? $existingLead->auura_services;
+        // Service Interest Chits lock: if already set to Chits, non-super-admins cannot change it
+        if (isset($data['primary_service_interest'])) {
+            $currentServiceVal = $existingLead->primary_service_interest;
             $serviceAttr = Attribute::where('entity_type', 'leads')
-                ->whereIn('code', ['primary_service_interest', 'auura_services'])
+                ->where('code', 'primary_service_interest')
                 ->with('options')
                 ->first();
             $chitOptionId = $serviceAttr?->options?->first(fn ($opt) => stripos($opt->name, 'chit') !== false)?->id;
@@ -774,7 +728,7 @@ class LeadController extends Controller
             $isExistingChits = ($chitOptionId && (string) $currentServiceVal === (string) $chitOptionId)
                 || (! empty($currentServiceVal) && stripos((string) $currentServiceVal, 'chit') !== false);
 
-            $incomingServiceVal = $data['primary_service_interest'] ?? ($data['auura_services'] ?? null);
+            $incomingServiceVal = $data['primary_service_interest'] ?? null;
             $isIncomingChits = ($chitOptionId && (string) $incomingServiceVal === (string) $chitOptionId)
                 || (! empty($incomingServiceVal) && stripos((string) $incomingServiceVal, 'chit') !== false);
 
@@ -785,11 +739,11 @@ class LeadController extends Controller
                 if (! $isSuperAdmin) {
                     if (request()->ajax()) {
                         return response()->json([
-                            'message' => 'Auura Services is locked to Chits and cannot be changed by agents.',
+                            'message' => 'Service Interest is locked to Chits and cannot be changed by agents.',
                         ], 422);
                     }
 
-                    session()->flash('error', 'Auura Services is locked to Chits and cannot be changed by agents.');
+                    session()->flash('error', 'Service Interest is locked to Chits and cannot be changed by agents.');
 
                     return redirect()->back();
                 }
@@ -919,61 +873,12 @@ class LeadController extends Controller
 
                 return redirect()->back();
             }
-
-            $hasOpenEnquiries = $existingLead->enquiry_schemes()
-                ->whereNotIn('status', ['Closed - Won', 'Closed - Lost'])
-                ->exists();
-
-            if ($hasOpenEnquiries) {
-                $err = 'Please close all active scheme enquiries (mark as Closed - Won or Closed - Lost) before moving this lead to '.ucfirst($stage->code).'.';
-                if (request()->ajax() || request()->wantsJson()) {
-                    return response()->json(['message' => $err], 422);
-                }
-                session()->flash('error', $err);
-
-                return redirect()->back();
-            }
         }
 
         $pipeline = $existingLead->pipeline;
         $isChitPipeline = $pipeline && str_contains(strtolower($pipeline->name), 'chit');
 
         if (isset($stage) && $stage->code === 'won' && $isChitPipeline) {
-            $existingLead->load(['products', 'enquiry_schemes']);
-
-            $closedWonEnquiries = $existingLead->enquiry_schemes
-                ->where('status', 'Closed - Won')
-                ->whereNotNull('scheme_id')
-                ->filter(fn ($e) => ! empty($e->scheme_id));
-
-            foreach ($closedWonEnquiries as $enquiry) {
-                $product = DB::table('products')->where('auura_scheme_id', $enquiry->scheme_id)->first();
-                if (! $product) {
-                    $productId = DB::table('products')->insertGetId([
-                        'auura_scheme_id' => $enquiry->scheme_id,
-                        'name' => $enquiry->scheme_name ?: 'Chit Scheme',
-                        'partner_name' => $enquiry->partner_name,
-                        'chit_value' => $enquiry->chit_value ?? 0,
-                        'price' => $enquiry->chit_value ?? 0,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                    $product = DB::table('products')->find($productId);
-                }
-
-                if ($product) {
-                    $leadProduct = $existingLead->products()->where('product_id', $product->id)->first();
-                    if (! $leadProduct) {
-                        $existingLead->products()->create([
-                            'product_id' => $product->id,
-                            'quantity' => 1,
-                            'price' => $enquiry->chit_value ?? $product->price ?? 0,
-                            'amount' => $enquiry->chit_value ?? $product->price ?? 0,
-                        ]);
-                    }
-                }
-            }
-
             $existingLead->load('products');
             $hasProductsInPayload = ! empty($data['products']) && is_array($data['products']) && count(array_filter($data['products'], fn ($p) => ! empty($p['product_id']))) > 0;
             if ($existingLead->products->whereNotNull('product_id')->isEmpty() && ! $hasProductsInPayload) {
@@ -1067,11 +972,11 @@ class LeadController extends Controller
             }
         }
 
-        // Auura Services Chits lock: if already set to Chits, non-super-admins cannot change it
-        if (isset($data['primary_service_interest']) || isset($data['auura_services'])) {
-            $currentServiceVal = $existingLead->primary_service_interest ?? $existingLead->auura_services;
+        // Service Interest Chits lock: if already set to Chits, non-super-admins cannot change it
+        if (isset($data['primary_service_interest'])) {
+            $currentServiceVal = $existingLead->primary_service_interest;
             $serviceAttr = Attribute::where('entity_type', 'leads')
-                ->whereIn('code', ['primary_service_interest', 'auura_services'])
+                ->where('code', 'primary_service_interest')
                 ->with('options')
                 ->first();
             $chitOptionId = $serviceAttr?->options?->first(fn ($opt) => stripos($opt->name, 'chit') !== false)?->id;
@@ -1079,7 +984,7 @@ class LeadController extends Controller
             $isExistingChits = ($chitOptionId && (string) $currentServiceVal === (string) $chitOptionId)
                 || (! empty($currentServiceVal) && stripos((string) $currentServiceVal, 'chit') !== false);
 
-            $incomingServiceVal = $data['primary_service_interest'] ?? ($data['auura_services'] ?? null);
+            $incomingServiceVal = $data['primary_service_interest'] ?? null;
             $isIncomingChits = ($chitOptionId && (string) $incomingServiceVal === (string) $chitOptionId)
                 || (! empty($incomingServiceVal) && stripos((string) $incomingServiceVal, 'chit') !== false);
 
@@ -1089,7 +994,7 @@ class LeadController extends Controller
 
                 if (! $isSuperAdmin) {
                     return response()->json([
-                        'message' => 'Auura Services is locked to Chits and cannot be changed by agents.',
+                        'message' => 'Service Interest is locked to Chits and cannot be changed by agents.',
                     ], 422);
                 }
             }
@@ -1356,28 +1261,6 @@ class LeadController extends Controller
             }
         }
 
-        if ($stage->code === 'won') {
-            $hasOpenEnquiries = $lead->enquiry_schemes()
-                ->whereNotIn('status', ['Closed - Won', 'Closed - Lost'])
-                ->exists();
-
-            if ($hasOpenEnquiries) {
-                return response()->json([
-                    'message' => 'Please close all active scheme enquiries (mark as Closed - Won or Closed - Lost) before moving this lead to Won.',
-                ], 422);
-            }
-        } elseif ($stage->code === 'lost') {
-            $hasOpenEnquiries = $lead->enquiry_schemes()
-                ->whereNotIn('status', ['Closed - Won', 'Closed - Lost'])
-                ->exists();
-
-            if ($hasOpenEnquiries) {
-                return response()->json([
-                    'message' => 'Please close all active scheme enquiries (mark as Closed - Won or Closed - Lost) before moving this lead to Lost.',
-                ], 422);
-            }
-        }
-
         if (in_array($stage->code, ['won', 'lost'], true)) {
             $assignedUserId = request()->input('user_id') ?: ($lead->user_id ?: auth()->guard('user')->id());
 
@@ -1394,52 +1277,6 @@ class LeadController extends Controller
             $isChitPipeline = $pipeline && str_contains(strtolower($pipeline->name), 'chit');
 
             if ($isChitPipeline) {
-                $lead->load(['products', 'enquiry_schemes']);
-
-                $closedWonEnquiries = $lead->enquiry_schemes
-                    ->where('status', 'Closed - Won')
-                    ->whereNotNull('scheme_id')
-                    ->filter(fn ($e) => ! empty($e->scheme_id));
-
-                $totalAmount = 0;
-                foreach ($closedWonEnquiries as $enquiry) {
-                    $product = DB::table('products')->where('auura_scheme_id', $enquiry->scheme_id)->first();
-                    if (! $product) {
-                        $chitVal = (float) ($enquiry->chit_value ?? ($enquiry->getAttributes()['chit_value'] ?? 0));
-                        $productId = DB::table('products')->insertGetId([
-                            'auura_scheme_id' => $enquiry->scheme_id,
-                            'name' => $enquiry->scheme_name ?: 'Chit Scheme',
-                            'partner_name' => $enquiry->partner_name,
-                            'chit_value' => $chitVal,
-                            'price' => $chitVal,
-                            'created_at' => now(),
-                            'updated_at' => now(),
-                        ]);
-                        $product = DB::table('products')->find($productId);
-                    }
-
-                    if ($product) {
-                        $alreadyAttached = $lead->products()
-                            ->where(function ($query) use ($product, $enquiry) {
-                                $query->where('product_id', $product->id)
-                                    ->orWhereHas('product', function ($sub) use ($enquiry) {
-                                        $sub->where('auura_scheme_id', $enquiry->scheme_id);
-                                    });
-                            })
-                            ->exists();
-
-                        if (! $alreadyAttached) {
-                            $chitVal = (float) ($enquiry->chit_value ?? ($enquiry->getAttributes()['chit_value'] ?? ($product->price ?? 0)));
-                            $lead->products()->create([
-                                'product_id' => $product->id,
-                                'quantity' => 1,
-                                'price' => $chitVal,
-                                'amount' => $chitVal,
-                            ]);
-                        }
-                    }
-                }
-
                 $lead->load('products');
 
                 if ($lead->products->whereNotNull('product_id')->isEmpty()) {
@@ -2887,7 +2724,7 @@ class LeadController extends Controller
                 'link_shared' => $resolveOption($lead->link_shared),
                 'feedback' => $resolveOption($lead->link_shared),
 
-                // 6. Auura Services Fields
+                // 6. Service Fields
                 'service_interest' => $resolveOption($lead->primary_service_interest),
                 'chit_type' => $resolveOption($lead->chit_type),
                 'chit_value' => $formatPrice($lead->chit_value),
@@ -3234,202 +3071,6 @@ class LeadController extends Controller
                 'message' => 'Failed to merge leads: '.$e->getMessage(),
             ], 500);
         }
-    }
-
-    /**
-     * Update the status of an Auura Scheme Enquiry.
-     */
-    public function updateEnquirySchemeStatus(Request $request, int $id, int $enquiryId): JsonResponse
-    {
-        $allowedStatuses = ['New', 'Opened', 'Consulted', 'Awaiting', 'Closed - Won', 'Closed - Lost'];
-
-        $validator = Validator::make($request->all(), [
-            'status' => 'required|in:'.implode(',', $allowedStatuses),
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'errors' => $validator->errors(),
-            ], 422);
-        }
-
-        $enquiry = AuuraEnquiryScheme::where('lead_id', $id)
-            ->where('id', $enquiryId)
-            ->firstOrFail();
-
-        $oldStatus = $enquiry->status;
-        $newStatus = $request->input('status');
-
-        if (in_array($oldStatus, ['Closed - Won', 'Closed - Lost'], true)) {
-            return response()->json([
-                'success' => false,
-                'message' => "This enquiry is finalized as {$oldStatus} and its status cannot be changed.",
-            ], 422);
-        }
-
-        $enquiry->update(['status' => $newStatus]);
-
-        $lead = $this->leadRepository->find($id);
-        $assignedProduct = null;
-        $assignmentResult = null;
-
-        // When marked as Closed - Won and enquiry has a scheme_id, assign scheme to lead and call Auura API
-        if ($newStatus === 'Closed - Won' && ! empty($enquiry->scheme_id) && $lead) {
-            try {
-                // 1. Ensure product exists in CRM
-                $product = DB::table('products')->where('auura_scheme_id', $enquiry->scheme_id)->first();
-                if (! $product) {
-                    $productId = DB::table('products')->insertGetId([
-                        'auura_scheme_id' => $enquiry->scheme_id,
-                        'name' => $enquiry->scheme_name ?: 'Chit Scheme',
-                        'partner_name' => $enquiry->partner_name,
-                        'chit_value' => $enquiry->chit_value ?? 0,
-                        'price' => $enquiry->chit_value ?? 0,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-                    $product = DB::table('products')->find($productId);
-                }
-
-                // 2. Attach product to lead_products if not already attached
-                $leadProduct = $lead->products()->where('product_id', $product->id)->first();
-                if (! $leadProduct) {
-                    $leadProduct = $lead->products()->create([
-                        'product_id' => $product->id,
-                        'quantity' => 1,
-                        'price' => $enquiry->chit_value ?? $product->price ?? 0,
-                        'amount' => $enquiry->chit_value ?? $product->price ?? 0,
-                    ]);
-                }
-
-                // 3. Recalculate lead value
-                $lead->unsetRelation('products');
-                $lead->load('products');
-                $newLeadValue = (float) $lead->products->sum('amount');
-                if ($newLeadValue > 0) {
-                    $lead->update(['lead_value' => $newLeadValue]);
-                }
-
-                // 4. Scheme assignment in Auura:
-                // Managed in CRM DB (lead_products). If lead is already Won, sync to Auura immediately.
-                // Otherwise, Auura customer and scheme assignment will be created when the lead attains the Won stage.
-                if ($lead->stage?->code === 'won') {
-                    $auuraService = app(AuuraCustomerService::class);
-                    $customerId = $auuraService->getAuuraCustomerId($lead);
-                    if (empty($customerId)) {
-                        $customerId = $auuraService->migrateLeadToAuura($lead);
-                    }
-
-                    if (! empty($customerId)) {
-                        $assignmentResult = $auuraService->assignCustomerToScheme(
-                            $enquiry->scheme_id,
-                            $customerId,
-                            $lead,
-                            $leadProduct,
-                            $product->name
-                        );
-                    }
-                }
-
-                $assignedProduct = [
-                    'id' => $leadProduct->id,
-                    'lead_id' => $leadProduct->lead_id,
-                    'product_id' => $product->id,
-                    'name' => $product->name,
-                    'scheme_id' => $enquiry->scheme_id,
-                    'auura_scheme_id' => $enquiry->scheme_id,
-                    'partner_name' => $product->partner_name ?? $enquiry->partner_name,
-                    'chit_value' => $product->chit_value ?? $enquiry->chit_value ?? 0,
-                    'price' => $product->price ?? $enquiry->chit_value ?? 0,
-                    'amount' => $enquiry->chit_value ?? $product->price ?? 0,
-                    'quantity' => 1,
-                    'chit_type' => $product->chit_type,
-                    'auction_method' => $product->auction_method,
-                    'start_date' => ! empty($product->start_date) ? Carbon::parse($product->start_date)->format('d M Y') : null,
-                    'max_ceiling_value' => $product->max_ceiling_value,
-                    'min_ceiling_value' => $product->min_ceiling_value,
-                    'auura_assignment_id' => $leadProduct->auura_assignment_id ?? null,
-                ];
-            } catch (\Throwable $e) {
-                Log::error('[Auura Scheme Assignment on Enquiry Closed-Won] Failed: '.$e->getMessage(), [
-                    'lead_id' => $id,
-                    'enquiry_id' => $enquiryId,
-                ]);
-            }
-        }
-
-        // Record activity note on lead timeline safely
-        if ($lead) {
-            try {
-                $comment = "Scheme enquiry '{$enquiry->scheme_name}' status changed from '{$oldStatus}' to '{$newStatus}'.";
-                if ($newStatus === 'Closed - Won' && $assignedProduct) {
-                    $comment .= " Scheme '{$assignedProduct['name']}' has been assigned to this lead.";
-                }
-
-                $activity = app(ActivityRepository::class)->create([
-                    'title' => 'Auura Scheme Enquiry Status Updated',
-                    'type' => 'note',
-                    'comment' => $comment,
-                    'is_done' => 1,
-                    'user_id' => auth()->guard('user')->user()?->id ?? 1,
-                    'schedule_from' => now(),
-                    'schedule_to' => now(),
-                ]);
-
-                if (method_exists($activity, 'leads')) {
-                    $activity->leads()->syncWithoutDetaching([$lead->id]);
-                }
-            } catch (\Throwable $e) {
-                Log::warning('Failed to log activity note for scheme enquiry status change: '.$e->getMessage());
-            }
-        }
-
-        // Check if any enquiry on this lead is still open
-        $lead?->load('enquiry_schemes');
-        $hasOpenEnquiries = $lead?->enquiry_schemes
-            ? $lead->enquiry_schemes->contains(fn ($e) => ! in_array($e->status, ['Closed - Won', 'Closed - Lost']))
-            : false;
-
-        $msg = "Enquiry status updated to {$newStatus}.";
-        if ($newStatus === 'Closed - Won' && $assignedProduct) {
-            $msg .= " Scheme '{$assignedProduct['name']}' assigned to lead.";
-        }
-
-        $refreshedProducts = $lead ? $lead->fresh()->products()->with('product')->get()->map(function ($lp) {
-            $p = $lp->product;
-
-            return [
-                'id' => $lp->id,
-                'lead_id' => $lp->lead_id,
-                'product_id' => $lp->product_id,
-                'name' => $lp->name ?? $p?->name,
-                'partner_name' => $p?->partner_name,
-                'chit_value' => $p?->chit_value,
-                'chit_type' => $p?->chit_type,
-                'auction_method' => $p?->auction_method,
-                'start_date' => ! empty($p?->start_date) ? Carbon::parse($p->start_date)->format('d M Y') : null,
-                'max_ceiling_value' => $p?->max_ceiling_value,
-                'min_ceiling_value' => $p?->min_ceiling_value,
-                'quantity' => $lp->quantity ?? 1,
-                'price' => $lp->price ?? $p?->chit_value ?? 0,
-                'amount' => $lp->amount ?? $p?->chit_value ?? 0,
-                'auura_scheme_id' => $p?->auura_scheme_id,
-                'auura_assignment_id' => $lp->auura_assignment_id,
-                'product' => $p,
-            ];
-        })->values()->toArray() : [];
-
-        return response()->json([
-            'success' => true,
-            'status' => $newStatus,
-            'has_open_enquiries' => $hasOpenEnquiries,
-            'assigned_product' => $assignedProduct,
-            'assignment_result' => $assignmentResult,
-            'products' => $refreshedProducts,
-            'message' => $msg,
-            'lead_user_id' => $lead?->fresh()->user_id,
-        ]);
     }
 
     /**

@@ -18,7 +18,7 @@
             return !in_array($name, $ignoredCharges);
         })->values();
 
-        $assignedCount = $scheme['assigned']['aggregate']['count'] ?? ($assignedLeads ? $assignedLeads->whereNotNull('auura_assignment_id')->count() : 0);
+        $assignedCount = $scheme['assigned']['aggregate']['count'] ?? ($assignedLeads ? $assignedLeads->count() : 0);
         $totalMembers = (int) ($scheme['total_members'] ?? 0);
         $totalChitValue = (float) ($scheme['total_chit_value'] ?? $product->chit_value ?? 0);
         $durationMonths = (int) ($scheme['duration_months'] ?? 0);
@@ -53,10 +53,10 @@
                         {{ $scheme['name'] ?? $product->name }}
                     </h1>
 
-                    @if(!empty($scheme['status']) || !empty($product->auura_scheme_id))
+                    @if(!empty($scheme['status']) || !empty($product->status))
                         <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                            {{ strtoupper($scheme['status'] ?? 'ACTIVE') }}
+                            {{ strtoupper($scheme['status'] ?? $product->status ?? 'ACTIVE') }}
                         </span>
                     @endif
                 </div>
@@ -319,11 +319,11 @@
                             </span>
                         </div>
 
-                        <!-- Auura Revenue Share -->
+                        <!-- Service Revenue Share -->
                         <div class="rounded-lg bg-emerald-50/50 p-3 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/40">
-                            <span class="block text-emerald-700 dark:text-emerald-400 mb-1">Auura Share</span>
+                            <span class="block text-emerald-700 dark:text-emerald-400 mb-1">Revenue Share</span>
                             <span class="text-sm font-bold text-emerald-800 dark:text-emerald-300">
-                                {{ !empty($serviceConfig['auura_percentage']) ? $serviceConfig['auura_percentage'] . '%' : '-' }}
+                                -
                             </span>
                         </div>
                     </div>
@@ -418,7 +418,7 @@
                                         </span>
                                     </td>
                                     <td class="py-2.5 px-3 font-mono text-gray-500 text-[11px]">
-                                        {{ $lead->auura_assignment_id ?: 'Pending Won' }}
+                                        {{ $lead->stage_code === 'won' ? 'Assigned' : 'Pending Won' }}
                                     </td>
                                     <td class="py-2.5 px-3 text-right">
                                         <a href="{{ route('admin.leads.view', $lead->lead_id) }}" class="text-xs font-semibold text-brandColor hover:underline">

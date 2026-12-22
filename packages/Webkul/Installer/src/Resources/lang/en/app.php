@@ -7,7 +7,7 @@ return [
                 'description' => 'Description',
                 'expected-close-date' => 'Expected Close Date',
                 'lead-value' => 'Estimated Lead Value',
-                'sales-owner' => 'Auura Agent',
+                'sales-owner' => 'Sales Agent',
                 'source' => 'Source',
                 'title' => 'Title',
                 'type' => 'Type',
@@ -15,7 +15,7 @@ return [
                 'stage' => 'Stage',
                 'lead-source-id' => 'Source',
                 'lead-type-id' => 'Type',
-                'user-id' => 'Auura Agent',
+                'user-id' => 'Sales Agent',
                 'lead-pipeline-id' => 'Pipeline',
                 'lead-pipeline-stage-id' => 'Stage',
             ],
@@ -26,16 +26,16 @@ return [
                 'job-title' => 'Job Title',
                 'name' => 'Name',
                 'organization' => 'Organization (Partner/Agency name)',
-                'sales-owner' => 'Auura Agent',
-                'user-id' => 'Auura Agent',
+                'sales-owner' => 'Sales Agent',
+                'user-id' => 'Sales Agent',
                 'organization-id' => 'Organization (Partner/Agency name)',
             ],
 
             'organizations' => [
                 'address' => 'Address',
                 'name' => 'Organization Name (Partner/Agency name)',
-                'sales-owner' => 'Auura Agent',
-                'user-id' => 'Auura Agent',
+                'sales-owner' => 'Sales Agent',
+                'user-id' => 'Sales Agent',
             ],
 
             'products' => [

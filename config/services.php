@@ -36,14 +36,21 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI') ?: getenv('GOOGLE_REDIRECT_URI') ?: 'https://laravel-crm-production-baa6.up.railway.app/admin/auth/google/callback',
     ],
 
-    'auura' => [
-        'base_url' => env('AUURA_API_BASE_URL') ?: getenv('AUURA_API_BASE_URL'),
-        'environment' => env('AUURA_ENVIRONMENT') ?: getenv('AUURA_ENVIRONMENT') ?: 'dev',
-        'hasura_endpoint' => env('AUURA_HASURA_ENDPOINT') ?: getenv('AUURA_HASURA_ENDPOINT'),
-        'hasura_admin_secret' => env('AUURA_HASURA_ADMIN_SECRET') ?: getenv('AUURA_HASURA_ADMIN_SECRET'),
-        'api_key' => env('AUURA_API_ACCESS_KEY') ?: getenv('AUURA_API_ACCESS_KEY'),
-        'cf_access_client_id' => env('CF_ACCESS_CLIENT_ID') ?: getenv('CF_ACCESS_CLIENT_ID'),
-        'cf_access_client_secret' => env('CF_ACCESS_CLIENT_SECRET') ?: getenv('CF_ACCESS_CLIENT_SECRET'),
+    'ai' => [
+        'primary' => env('AI_PRIMARY_PROVIDER') ?: getenv('AI_PRIMARY_PROVIDER') ?: 'gemini',
+        'fallback' => env('AI_FALLBACK_PROVIDER') ?: getenv('AI_FALLBACK_PROVIDER') ?: 'groq',
+        'timeout' => (int) (env('AI_TIMEOUT') ?: getenv('AI_TIMEOUT') ?: 25),
+        'gemini' => [
+            'api_key' => env('GEMINI_API_KEY') ?: getenv('GEMINI_API_KEY'),
+            'model' => env('GEMINI_MODEL') ?: getenv('GEMINI_MODEL') ?: 'gemini-3.5-flash-lite',
+            'base_url' => env('GEMINI_BASE_URL') ?: getenv('GEMINI_BASE_URL') ?: 'https://generativelanguage.googleapis.com/v1beta',
+        ],
+        'groq' => [
+            'api_key' => env('GROQ_API_KEY') ?: getenv('GROQ_API_KEY'),
+            'model' => env('GROQ_MODEL') ?: getenv('GROQ_MODEL') ?: 'openai/gpt-oss-20b',
+            'fast_model' => env('GROQ_FAST_MODEL') ?: getenv('GROQ_FAST_MODEL') ?: 'llama-3.1-8b-instant',
+            'base_url' => env('GROQ_BASE_URL') ?: getenv('GROQ_BASE_URL') ?: 'https://api.groq.com/openai/v1',
+        ],
     ],
 
 ];

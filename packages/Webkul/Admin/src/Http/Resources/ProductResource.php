@@ -26,7 +26,6 @@ class ProductResource extends JsonResource
             'start_date' => $this->start_date ? Carbon::parse($this->start_date)->format('d M Y') : null,
             'max_ceiling_value' => $this->max_ceiling_value,
             'min_ceiling_value' => $this->min_ceiling_value,
-            'auura_scheme_id' => $this->auura_scheme_id,
             'status' => $this->status ?? 'ACTIVE',
             'description' => $this->description,
             'sku' => $this->sku,

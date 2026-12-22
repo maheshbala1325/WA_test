@@ -9,12 +9,6 @@ Route::group(['middleware' => ['user']], function () {
     Route::controller(ProductController::class)->prefix('products')->group(function () {
         Route::get('', 'index')->name('admin.products.index');
 
-        Route::post('graphql', 'graphql')->name('admin.products.graphql');
-
-        Route::match(['get', 'post'], 'active-schemes', 'activeSchemes')->name('admin.products.active_schemes');
-
-        Route::post('sync-auura', 'syncAuura')->name('admin.products.sync_auura');
-
         Route::get('create', 'create')->name('admin.products.create');
 
         Route::post('create', 'store')->name('admin.products.store');

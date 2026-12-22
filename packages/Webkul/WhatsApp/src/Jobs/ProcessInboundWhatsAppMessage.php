@@ -10,6 +10,7 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Webkul\Activity\Repositories\ActivityRepository;
 use Webkul\Activity\Repositories\FileRepository;
 use Webkul\Admin\Services\CrmNotificationService;
@@ -22,6 +23,8 @@ use Webkul\Lead\Repositories\PipelineRepository;
 use Webkul\Lead\Repositories\TypeRepository;
 use Webkul\WhatsApp\Models\WhatsAppMessage;
 use Webkul\WhatsApp\Services\WhatsAppMediaService;
+use Webkul\WhatsAppBroadcast\Models\WhatsAppBroadcastCampaign;
+use Webkul\WhatsAppBroadcast\Models\WhatsAppBroadcastLog;
 
 class ProcessInboundWhatsAppMessage implements ShouldQueue
 {
@@ -104,6 +107,8 @@ class ProcessInboundWhatsAppMessage implements ShouldQueue
                 ? date('Y-m-d H:i:s', (int) $this->message['timestamp'])
                 : now(),
         ]);
+
+        $this->recordBroadcastReply($waMsg, $from);
 
         CrmNotificationService::notifyWhatsAppReceived($waMsg);
 
@@ -296,5 +301,62 @@ class ProcessInboundWhatsAppMessage implements ShouldQueue
         return DB::table('lead_sources')
             ->where('name', 'like', '%WhatsApp%')
             ->value('id') ?? DB::table('lead_sources')->value('id');
+    }
+
+    /**
+     * Attribute an inbound WhatsApp message to its originating broadcast log
+     * using Meta's quoted context ID or a 7-day phone fallback.
+     */
+    protected function recordBroadcastReply(WhatsAppMessage $waMsg, string $from): void
+    {
+        try {
+            if (! Schema::hasTable('whatsapp_broadcast_logs') || ! Schema::hasColumn('whatsapp_broadcast_logs', 'replied_at')) {
+                return;
+            }
+
+            $broadcastLog = null;
+            $contextId = data_get($this->message, 'context.id');
+
+            if (is_string($contextId) && $contextId !== '') {
+                $broadcastLog = WhatsAppBroadcastLog::where('wa_message_id', $contextId)->first();
+            }
+
+            if (! $broadcastLog) {
+                $digits = preg_replace('/\D+/', '', $from);
+                $phone10 = strlen($digits) >= 10 ? substr($digits, -10) : $digits;
+
+                if ($phone10 !== '') {
+                    $broadcastLog = WhatsAppBroadcastLog::query()
+                        ->whereIn('status', ['sent', 'delivered', 'read'])
+                        ->whereRaw("RIGHT(REPLACE(REPLACE(REPLACE(mobile_number, '+', ''), ' ', ''), '-', ''), 10) = ?", [$phone10])
+                        ->whereRaw('COALESCE(sent_at, created_at) >= ?', [now()->subDays(7)])
+                        ->orderByRaw('COALESCE(sent_at, created_at) DESC')
+                        ->orderByDesc('id')
+                        ->first();
+                }
+            }
+
+            if (! $broadcastLog || $broadcastLog->replied_at !== null) {
+                return;
+            }
+
+            $updates = ['replied_at' => $waMsg->sent_at ?? now()];
+
+            if (Schema::hasColumn('whatsapp_broadcast_logs', 'reply_message_id')) {
+                $updates['reply_message_id'] = $waMsg->wa_message_id ?: (string) $waMsg->id;
+            }
+
+            $broadcastLog->update($updates);
+
+            if (Schema::hasColumn('whatsapp_broadcast_campaigns', 'replied_count')) {
+                WhatsAppBroadcastCampaign::where('id', $broadcastLog->campaign_id)->update([
+                    'replied_count' => WhatsAppBroadcastLog::where('campaign_id', $broadcastLog->campaign_id)
+                        ->whereNotNull('replied_at')
+                        ->count(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Failed to attribute broadcast reply: '.$e->getMessage());
+        }
     }
 }

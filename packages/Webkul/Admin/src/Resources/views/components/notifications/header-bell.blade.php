@@ -4,17 +4,16 @@
 @pushOnce('scripts')
     <script type="text/x-template" id="v-crm-header-notifications-template">
         <div class="relative">
-            <!-- Bell Trigger Button with Unread Badge Matching Figma Design -->
-            <button 
+            <!-- Bell Trigger Button -->
+            <button
                 type="button"
                 @click="toggleDropdown"
-                style="position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9999px;"
-                class="text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all focus:outline-none cursor-pointer"
+                class="attio-icon-btn focus:outline-none"
                 title="System Notifications"
             >
-                <svg class="w-5 h-5 text-gray-800 dark:text-gray-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
                 </svg>
 
                 <!-- Red Counter Badge directly on Bell (Always Visible) matching Image 1 -->

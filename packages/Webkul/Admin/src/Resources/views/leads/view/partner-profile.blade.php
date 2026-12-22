@@ -26,9 +26,9 @@
         ->sortBy(fn ($a) => array_search($a->code, $partnerCodes));
 
     $isSuperAdmin = auth()->guard('user')->user()?->role?->permission_type === 'all';
-    $serviceAttr = $allLeadAttributes->first(fn ($a) => in_array($a->code, ['primary_service_interest', 'auura_services']));
+    $serviceAttr = $allLeadAttributes->first(fn ($a) => $a->code === 'primary_service_interest');
     $chitOption = $serviceAttr?->options?->first(fn ($opt) => stripos($opt->name, 'chit') !== false);
-    $currentServiceVal = $lead->primary_service_interest ?? $lead->auura_services ?? null;
+    $currentServiceVal = $lead->primary_service_interest ?? null;
 
     $isChitsSelected = false;
     if ($currentServiceVal) {
@@ -41,7 +41,7 @@
 
     $isChitsLockedForAgent = $isChitsSelected && ! $isSuperAdmin;
     $renderedPartnerAttributes = $isChitsLockedForAgent
-        ? $partnerAttributes->reject(fn ($a) => in_array($a->code, ['primary_service_interest', 'auura_services']))
+        ? $partnerAttributes->reject(fn ($a) => $a->code === 'primary_service_interest')
         : $partnerAttributes;
 @endphp
 
@@ -77,7 +77,7 @@
                         @if ($isChitsLockedForAgent)
                             <div class="mb-2.5 w-full">
                                 <label class="block text-xs font-semibold text-gray-800 dark:text-white mb-1.5">
-                                    {{ $serviceAttr?->name ?? 'Auura Services' }}
+                                    {{ $serviceAttr?->name ?? 'Service Interest' }}
                                 </label>
                                 <div class="flex items-center gap-2">
                                     <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300 shadow-2xs">

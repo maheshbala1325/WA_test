@@ -79,7 +79,7 @@ return [
 
     'from' => [
         'address' => getenv('MAIL_FROM_ADDRESS') ?: env('MAIL_FROM_ADDRESS', 'pradeep.t@kaditinnovations.com'),
-        'name' => getenv('MAIL_FROM_NAME') ?: env('MAIL_FROM_NAME', 'AUURA CRM'),
+        'name' => getenv('MAIL_FROM_NAME') ?: env('MAIL_FROM_NAME', env('APP_NAME', 'Sales CRM')),
     ],
 
     /*
@@ -106,7 +106,7 @@ return [
                     return $appHost;
                 }
 
-                return 'auura.com';
+                return 'kaditinnovations.com';
             }
         )(),
 

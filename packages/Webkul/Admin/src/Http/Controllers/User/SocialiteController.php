@@ -63,7 +63,7 @@ class SocialiteController extends Controller
             ->first();
 
         if (! $user) {
-            session()->flash('error', "No AUURA CRM account found for email: {$email}. Please contact your administrator.");
+            session()->flash('error', 'No '.config('app.name', 'CRM')." account found for email: {$email}. Please contact your administrator.");
 
             return redirect()->route('admin.session.create');
         }

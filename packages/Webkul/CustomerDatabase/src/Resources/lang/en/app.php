@@ -14,6 +14,10 @@ return [
 
     'index' => [
         'title' => 'Customers',
+        'tabs' => [
+            'customers' => 'Customer List',
+            'broadcast' => 'WhatsApp Broadcast',
+        ],
         'add-btn' => '+ Add Customer',
         'import-btn' => 'Import Excel',
         'edit-title' => 'Edit Customer',
@@ -58,6 +62,7 @@ return [
             'location' => 'Location',
             'address' => 'Address',
             'last-visit' => 'Last Visit',
+            'customer-added' => 'Customer Added',
             'edit' => 'Edit',
             'delete' => 'Delete',
             'broadcast-message' => 'Broadcast Message',

@@ -10,7 +10,12 @@
         <span class="relative inline-block w-full">
             <slot></slot>
 
-            <i class="icon-calendar pointer-events-none absolute top-1/2 -translate-y-1/2 text-2xl text-gray-400 ltr:right-2 rtl:left-2"></i>
+            <svg class="pointer-events-none absolute top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 ltr:right-2 rtl:left-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 2v4"></path>
+                <path d="M16 2v4"></path>
+                <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+                <path d="M3 10h18"></path>
+            </svg>
         </span>
     </script>
 
@@ -47,6 +52,13 @@
                 this.activate(options);
             },
 
+            beforeUnmount: function() {
+                if (this.datepicker) {
+                    this.datepicker.destroy();
+                    this.datepicker = null;
+                }
+            },
+
             methods: {
                 setOptions: function() {
                     let self = this;
@@ -70,6 +82,24 @@
                     let element = this.$el.getElementsByTagName("input")[0];
 
                     this.datepicker = new Flatpickr(element, options);
+
+                    let wasOpenOnMousedown = false;
+                    const inputEl = this.datepicker.altInput || element;
+
+                    if (inputEl) {
+                        inputEl.addEventListener('mousedown', () => {
+                            wasOpenOnMousedown = Boolean(this.datepicker && this.datepicker.isOpen);
+                        }, true);
+
+                        inputEl.addEventListener('click', (e) => {
+                            if (wasOpenOnMousedown && this.datepicker) {
+                                wasOpenOnMousedown = false;
+                                e.preventDefault();
+                                e.stopImmediatePropagation();
+                                this.datepicker.close();
+                            }
+                        }, true);
+                    }
                 },
 
                 clear: function() {

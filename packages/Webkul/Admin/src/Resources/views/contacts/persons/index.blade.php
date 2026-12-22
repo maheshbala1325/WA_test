@@ -205,14 +205,14 @@
                                 </div>
                             </div>
 
-                            <!-- Column 7: Auura Agent -->
+                            <!-- Column 7: Sales Agent -->
                             <div class="flex min-w-0 select-none items-center">
                                 <div 
                                     class="flex items-center gap-1.5 cursor-pointer select-none transition-all"
                                     :class="applied.sort.column === 'assigned_partner' && applied.sort.order ? 'rounded-md border border-brandColor/50 bg-brandColor/5 px-2 py-0.5 text-brandColor dark:border-brandColor/60 dark:bg-brandColor/10 dark:text-brandColor' : 'text-gray-700 hover:text-gray-900 dark:text-gray-200 dark:hover:text-white'"
                                     @click="sort(available.columns.find(c => c.index === 'assigned_partner') || { index: 'assigned_partner', sortable: true })"
                                 >
-                                    <p class="text-sm font-semibold whitespace-nowrap">Auura Agent</p>
+                                    <p class="text-sm font-semibold whitespace-nowrap">Sales Agent</p>
                                     <svg v-if="applied.sort.column === 'assigned_partner' && applied.sort.order === 'asc'" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-brandColor" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" /></svg>
                                     <svg v-else-if="applied.sort.column === 'assigned_partner' && applied.sort.order === 'desc'" xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-brandColor" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                                     <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 shrink-0 text-gray-400 opacity-60 hover:opacity-100 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4" /></svg>
@@ -375,7 +375,7 @@
                                 <div v-html="record.active_pipelines"></div>
                             </div>
 
-                            <!-- Auura Agent -->
+                            <!-- Sales Agent -->
                             <div class="truncate text-sm">
                                 <span v-if="record.assigned_partner && !record.assigned_partner.includes('<span') && record.assigned_partner !== 'Unassigned'" class="inline-flex items-center gap-1.5 font-medium text-gray-800 dark:text-gray-200">
                                     <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>

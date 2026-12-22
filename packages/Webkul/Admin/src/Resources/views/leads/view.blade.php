@@ -123,8 +123,7 @@
             @php
                 $isPartner = (int) $lead->lead_type_id === 1 || str_contains(strtolower($lead->type?->name ?? ''), 'partner');
                 $isPartnerPipeline = (int) $lead->lead_pipeline_id === 161 || ($lead->pipeline && str_contains(strtolower($lead->pipeline->name), 'partner'));
-                $serviceAttr = app('Webkul\Attribute\Repositories\AttributeRepository')->findOneByField('code', 'primary_service_interest')
-                    ?? app('Webkul\Attribute\Repositories\AttributeRepository')->findOneByField('code', 'auura_services');
+                $serviceAttr = app('Webkul\Attribute\Repositories\AttributeRepository')->findOneByField('code', 'primary_service_interest');
                 $serviceOptions = $serviceAttr ? $serviceAttr->options->pluck('name', 'id')->toArray() : [];
             @endphp
 
@@ -175,19 +174,7 @@
                                                 >
                                                     {{ $scheme?->name ?? $leadProduct->name ?? 'Scheme' }}
                                                 </a>
-                                                @if ($scheme?->auura_scheme_id)
-                                                    <span class="font-mono text-xs text-gray-500">
-                                                        ID: {{ $scheme->auura_scheme_id }}
-                                                    </span>
-                                                @endif
                                             </div>
-
-                                            @if ($leadProduct->auura_assignment_id)
-                                                <span class="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800" title="Auura Assignment ID">
-                                                    <i class="icon-done text-[10px]"></i>
-                                                    {{ $leadProduct->auura_assignment_id }}
-                                                </span>
-                                            @endif
                                         </div>
 
                                         <div class="mt-2.5 grid grid-cols-2 gap-2 text-xs border-t border-gray-200 pt-2 dark:border-gray-800">
@@ -279,14 +266,12 @@
                     ['name' => 'email', 'label' => trans('admin::app.components.activities.index.emails')],
                     ['name' => 'system', 'label' => trans('admin::app.components.activities.index.change-log')],
                     ['name' => 'description', 'label' => trans('admin::app.leads.view.tabs.description')],
-                    ['name' => 'auura_app', 'label' => 'Auura App'],
                 ];
 
                 $extraTypes = [
                     ['name' => 'whatsapp', 'label' => 'WhatsApp'],
                     ['name' => 'products', 'label' => trans('admin::app.leads.view.tabs.products')],
                     ['name' => 'description', 'label' => trans('admin::app.leads.view.tabs.description')],
-                    ['name' => 'auura_app', 'label' => 'Auura App'],
                 ];
 
                 if ($isPartner || $isPartnerPipeline) {
@@ -324,11 +309,6 @@
                     <div class="p-4 text-sm leading-relaxed whitespace-pre-wrap dark:text-white">
                         {!! $lead->description !!}
                     </div>
-                </x-slot>
-
-                <!-- Auura App Tab -->
-                <x-slot:auura_app>
-                    @include ('admin::leads.view.auura-app-tab', ['lead' => $lead])
                 </x-slot>
             </x-admin::activities>
 

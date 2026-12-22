@@ -30,7 +30,7 @@ class WorkspaceRoutes
             'super_admin.*',
             'admin.session.*', 'admin.auth.socialite.*', 'admin.forgot_password.*', 'admin.reset_password.*',
             'admin.user.account.*', 'admin.datagrid.*',
-            'admin.whatsapp.*', 'admin.whatsapp_broadcast.*', 'admin.customer_database.*', 'whatsapp.webhook.*', 'admin.leads.view',
+            'admin.whatsapp_dashboard.*', 'admin.whatsapp.*', 'admin.whatsapp_broadcast.*', 'admin.whatsapp_templates.*', 'admin.customer_database.*', 'whatsapp.webhook.*', 'admin.leads.view',
             'admin.settings.index', 'admin.settings.search', 'admin.settings.users.*',
             'admin.settings.groups.*', 'admin.settings.roles.*', 'admin.configuration.*'
         ), 404);

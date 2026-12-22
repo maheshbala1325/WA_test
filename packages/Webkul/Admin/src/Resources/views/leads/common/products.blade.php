@@ -94,15 +94,6 @@
                                     <div class="font-semibold text-gray-900 dark:text-white">
                                         @{{ product.name || '-' }}
                                     </div>
-                                    <div class="flex items-center gap-2 mt-0.5">
-                                        <span v-if="product.auura_scheme_id" class="text-xs font-mono text-gray-500">
-                                            ID: @{{ product.auura_scheme_id }}
-                                        </span>
-                                        <span v-if="product.auura_assignment_id" class="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                            <i class="icon-done text-[9px]"></i>
-                                            @{{ product.auura_assignment_id }}
-                                        </span>
-                                    </div>
 
                                     <!-- Form Inputs for Submission -->
                                     <input type="hidden" :name="product.id ? `products[${product.id}][product_id]` : `products[product_${index}][product_id]`" :value="product.product_id" />
@@ -110,7 +101,6 @@
                                     <input type="hidden" :name="product.id ? `products[${product.id}][quantity]` : `products[product_${index}][quantity]`" :value="product.quantity || 1" />
                                     <input type="hidden" :name="product.id ? `products[${product.id}][price]` : `products[product_${index}][price]`" :value="product.price || product.chit_value || 0" />
                                     <input type="hidden" :name="product.id ? `products[${product.id}][amount]` : `products[product_${index}][amount]`" :value="product.price || product.chit_value || 0" />
-                                    <input type="hidden" :name="product.id ? `products[${product.id}][auura_assignment_id]` : `products[product_${index}][auura_assignment_id]`" :value="product.auura_assignment_id || ''" />
                                 </td>
 
                                 <!-- Partner Name -->
@@ -558,7 +548,6 @@
                             start_date: scheme.start_date,
                             max_ceiling_value: scheme.max_ceiling_value,
                             min_ceiling_value: scheme.min_ceiling_value,
-                            auura_scheme_id: scheme.auura_scheme_id,
                             quantity: 1,
                             price: scheme.price || scheme.chit_value || 0,
                             amount: scheme.price || scheme.chit_value || 0,

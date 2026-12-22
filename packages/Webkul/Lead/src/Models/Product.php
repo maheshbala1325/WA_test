@@ -21,7 +21,6 @@ class Product extends Model implements ProductContract
         'price',
         'amount',
         'product_id',
-        'auura_assignment_id',
         'lead_id',
     ];
 
@@ -57,7 +56,6 @@ class Product extends Model implements ProductContract
         $array = parent::toArray();
 
         $array['name'] = $this->name;
-        $array['auura_scheme_id'] = $this->product?->auura_scheme_id;
         $array['partner_name'] = $this->product?->partner_name;
         $array['chit_value'] = $this->product?->chit_value;
         $array['chit_type'] = $this->product?->chit_type;
@@ -65,7 +63,6 @@ class Product extends Model implements ProductContract
         $array['start_date'] = $this->product?->start_date ? Carbon::parse($this->product->start_date)->format('d M Y') : null;
         $array['max_ceiling_value'] = $this->product?->max_ceiling_value;
         $array['min_ceiling_value'] = $this->product?->min_ceiling_value;
-        $array['auura_assignment_id'] = $this->auura_assignment_id;
 
         return $array;
     }

@@ -20,7 +20,6 @@ return new class extends Migration
             $table->date('start_date')->nullable()->after('auction_method');
             $table->decimal('max_ceiling_value', 15, 2)->nullable()->after('start_date');
             $table->decimal('min_ceiling_value', 15, 2)->nullable()->after('max_ceiling_value');
-            $table->string('auura_scheme_id')->nullable()->index()->after('min_ceiling_value');
         });
     }
 
@@ -38,7 +37,6 @@ return new class extends Migration
                 'start_date',
                 'max_ceiling_value',
                 'min_ceiling_value',
-                'auura_scheme_id',
             ]);
         });
     }

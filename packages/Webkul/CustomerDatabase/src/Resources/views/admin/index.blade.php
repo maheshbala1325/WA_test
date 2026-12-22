@@ -4,33 +4,7 @@
     </x-slot>
 
     <div class="flex flex-col gap-4">
-        <!-- Header Bar -->
-        <div class="scroll-reactive-sticky sticky top-[60px] z-[1000] flex items-center justify-between rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm shadow-sm dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300">
-            <div class="text-xl font-bold text-gray-900 dark:text-white">
-                {{ menu()->getLabel('customer_database', 'customer_database::app.index.title') }}
-            </div>
-
-            <div class="flex items-center gap-x-2.5">
-                @if (bouncer()->hasPermission('customer_database.create'))
-                    <button
-                        type="button"
-                        class="secondary-button inline-flex items-center gap-1.5"
-                        @click="$refs.customerDatabase.openImportModal()"
-                    >
-                        <span class="icon-download text-lg"></span>
-                        @lang('customer_database::app.index.import-btn')
-                    </button>
-
-                    <button
-                        type="button"
-                        class="primary-button"
-                        @click="$refs.customerDatabase.openModal()"
-                    >
-                        @lang('customer_database::app.index.add-btn')
-                    </button>
-                @endif
-            </div>
-        </div>
+        @include('customer_database::admin.partials.tabs', ['activeTab' => 'customers'])
 
         <v-customer-database ref="customerDatabase">
             <!-- DataGrid Shimmer -->
@@ -43,149 +17,461 @@
             type="text/x-template"
             id="v-customer-database-template"
         >
-            <x-admin::datagrid
-                :src="route('admin.customer_database.index')"
-                ref="datagrid"
-            >
-                <template #body="{
-                    isLoading,
-                    available,
-                    applied,
-                    selectAll,
-                    sort,
-                    performAction,
-                    gridTemplateColumns
-                }">
-                    <template v-if="isLoading">
-                        <x-admin::shimmer.datagrid.table.body />
-                    </template>
+            <div class="flex flex-col gap-3.5">
+                <!-- Attio Page Header Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <h1 class="attio-page-title">
+                            {{ menu()->getLabel('customer_database', 'customer_database::app.index.title') }}
+                        </h1>
+                        <span
+                            v-if="totalRecords !== null"
+                            class="attio-count-pill"
+                            v-text="totalRecords"
+                        ></span>
+                    </div>
 
-                    <template v-else>
-                        <template v-if="available.records.length">
-                            <!-- Desktop Rows -->
-                            <div
-                                class="row grid min-w-full items-center gap-4 border-b px-4 py-3.5 text-black transition-all hover:bg-gray-50 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-950 max-lg:hidden"
-                                v-for="record in available.records"
-                                :key="record.id"
-                                :class="{'min-w-max': gridsCount > 4}"
-                                :style="`grid-template-columns: ${gridTemplateColumns}`"
+                    <div class="flex items-center gap-2">
+                        @if (bouncer()->hasPermission('customer_database.create'))
+                            <button
+                                type="button"
+                                class="attio-btn-outline"
+                                @click="openImportModal()"
                             >
-                                <!-- Mass Action Checkbox -->
-                                <p v-if="available.massActions.length">
-                                    <label :for="`mass_action_select_record_${record[available.meta.primary_column]}`">
-                                        <input
-                                            type="checkbox"
-                                            :name="`mass_action_select_record_${record[available.meta.primary_column]}`"
-                                            :value="record[available.meta.primary_column]"
-                                            :id="`mass_action_select_record_${record[available.meta.primary_column]}`"
-                                            class="peer hidden"
-                                            v-model="applied.massActions.indices"
-                                        >
+                                <svg class="h-3.5 w-3.5 text-gray-600 dark:text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="17 8 12 3 7 8"></polyline>
+                                    <line x1="12" x2="12" y1="3" y2="15"></line>
+                                </svg>
+                                <span>@lang('customer_database::app.index.import-btn')</span>
+                            </button>
 
-                                        <span class="icon-checkbox-outline peer-checked:icon-checkbox-select cursor-pointer rounded-md text-2xl text-gray-500 peer-checked:text-brandColor"></span>
-                                    </label>
-                                </p>
+                            <button
+                                type="button"
+                                class="attio-btn-primary"
+                                @click="openModal()"
+                            >
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14"></path>
+                                    <path d="M12 5v14"></path>
+                                </svg>
+                                <span>{{ ltrim(__('customer_database::app.index.add-btn'), '+ ') }}</span>
+                            </button>
+                        @endif
+                    </div>
+                </div>
 
-                                <!-- Columns -->
-                                <template v-for="column in available.columns" :key="column.index">
-                                    <p
-                                        v-if="column.visibility"
-                                        class="truncate text-sm text-gray-800 dark:text-gray-200"
-                                        :title="record[column.index]"
-                                        v-text="record[column.index]"
-                                    ></p>
-                                </template>
+                <!-- Unified Attio DataGrid Card -->
+                <div class="attio-grid-card">
+                    <x-admin::datagrid
+                        :src="route('admin.customer_database.index')"
+                        ref="datagrid"
+                    >
+                        <template #header="{
+                            isLoading,
+                            available,
+                            applied,
+                            selectAll,
+                            sort,
+                            performAction
+                        }">
+                            <template v-if="isLoading">
+                                <x-admin::shimmer.datagrid.table.head />
+                            </template>
 
-                                <!-- Actions -->
-                                <p
-                                    class="flex h-full items-center justify-end gap-1.5 whitespace-nowrap place-self-end px-2"
-                                    v-if="available.actions.length"
+                            <template v-else>
+                                <div
+                                    class="attio-table-head grid min-w-full items-center gap-3 max-lg:hidden"
+                                    :style="`grid-template-columns: ${attioGridTemplate(available)}`"
                                 >
-                                    <template v-for="action in record.actions" :key="action.index">
-                                        <span
-                                            v-if="action.index === 'edit'"
-                                            class="cursor-pointer rounded-md p-1.5 text-2xl transition-all hover:bg-gray-200 dark:hover:bg-gray-800"
-                                            :class="action.icon"
-                                            :title="action.title"
-                                            @click="editModal(action.url)"
-                                        ></span>
-
-                                        <span
-                                            v-else
-                                            class="cursor-pointer rounded-md p-1.5 text-2xl transition-all hover:bg-gray-200 dark:hover:bg-gray-800"
-                                            :class="action.icon"
-                                            :title="action.title"
-                                            @click="performAction(action)"
-                                        ></span>
-                                    </template>
-                                </p>
-                            </div>
-
-                            <!-- Mobile Card View -->
-                            <div
-                                class="hidden border-b px-4 py-4 text-black dark:border-gray-800 dark:text-gray-300 max-lg:block"
-                                v-for="record in available.records"
-                                :key="`mobile-${record.id}`"
-                            >
-                                <div class="mb-2 flex items-center justify-between gap-2">
-                                    <p v-if="available.massActions.length">
-                                        <label :for="`mobile_mass_action_select_record_${record[available.meta.primary_column]}`">
-                                            <input
-                                                type="checkbox"
-                                                :name="`mobile_mass_action_select_record_${record[available.meta.primary_column]}`"
-                                                :value="record[available.meta.primary_column]"
-                                                :id="`mobile_mass_action_select_record_${record[available.meta.primary_column]}`"
-                                                class="peer hidden"
-                                                v-model="applied.massActions.indices"
+                                    <!-- Select All Checkbox -->
+                                    <div v-if="available.massActions.length" class="flex items-center">
+                                        <button
+                                            type="button"
+                                            class="attio-checkbox-box"
+                                            :class="{ 'is-checked': ['all', 'partial'].includes(applied.massActions.meta.mode) }"
+                                            @click="selectAll"
+                                            aria-label="Select all records"
+                                        >
+                                            <svg
+                                                v-if="applied.massActions.meta.mode === 'all'"
+                                                class="h-3 w-3"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="3"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
                                             >
-
-                                            <span class="icon-checkbox-outline peer-checked:icon-checkbox-select cursor-pointer rounded-md text-2xl text-gray-500 peer-checked:text-brandColor"></span>
-                                        </label>
-                                    </p>
-
-                                    <div
-                                        class="flex w-full items-center justify-end gap-1"
-                                        v-if="available.actions.length"
-                                    >
-                                        <template v-for="action in record.actions" :key="action.index">
-                                            <span
-                                                v-if="action.index === 'edit'"
-                                                class="cursor-pointer rounded-md p-1.5 text-2xl transition-all hover:bg-gray-200 dark:hover:bg-gray-800"
-                                                :class="action.icon"
-                                                :title="action.title"
-                                                @click="editModal(action.url)"
-                                            ></span>
-
-                                            <span
-                                                v-else
-                                                class="cursor-pointer rounded-md p-1.5 text-2xl transition-all hover:bg-gray-200 dark:hover:bg-gray-800"
-                                                :class="action.icon"
-                                                :title="action.title"
-                                                @click="performAction(action)"
-                                            ></span>
-                                        </template>
+                                                <polyline points="20 6 9 17 4 12"></polyline>
+                                            </svg>
+                                            <svg
+                                                v-else-if="applied.massActions.meta.mode === 'partial'"
+                                                class="h-3 w-3"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="3"
+                                                stroke-linecap="round"
+                                            >
+                                                <line x1="5" x2="19" y1="12" y2="12"></line>
+                                            </svg>
+                                        </button>
                                     </div>
-                                </div>
 
-                                <div class="grid gap-2">
+                                    <!-- Columns -->
                                     <template v-for="column in available.columns" :key="column.index">
-                                        <div class="flex flex-wrap items-baseline gap-x-2">
-                                            <span class="text-slate-600 dark:text-gray-300" v-text="column.label + ':'"></span>
-                                            <span class="break-words font-medium text-slate-900 dark:text-white" v-text="record[column.index]"></span>
+                                        <div
+                                            v-if="column.visibility"
+                                            class="flex min-w-0 items-center gap-1 select-none"
+                                            :class="[
+                                                column.sortable ? 'cursor-pointer hover:text-gray-900 dark:hover:text-white' : '',
+                                                (column.index == applied.sort.column && applied.sort.order) ? 'text-gray-900 dark:text-white font-semibold' : ''
+                                            ]"
+                                            @click="column.sortable && sort(column)"
+                                        >
+                                            <span class="truncate" v-html="column.label"></span>
+
+                                            <svg
+                                                v-if="column.index == applied.sort.column && applied.sort.order === 'asc'"
+                                                class="h-3 w-3 shrink-0 text-[#0284c7]"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2.25"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            >
+                                                <path d="m18 15-6-6-6 6"></path>
+                                            </svg>
+                                            <svg
+                                                v-else-if="column.index == applied.sort.column && applied.sort.order === 'desc'"
+                                                class="h-3 w-3 shrink-0 text-[#0284c7]"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2.25"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            >
+                                                <path d="m6 9 6 6 6-6"></path>
+                                            </svg>
+                                            <svg
+                                                v-else-if="column.sortable"
+                                                class="h-3 w-3 shrink-0 text-gray-400"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            >
+                                                <path d="m7 15 5 5 5-5"></path>
+                                                <path d="m7 9 5-5 5 5"></path>
+                                            </svg>
                                         </div>
                                     </template>
+
+                                    <!-- Actions Header -->
+                                    <div
+                                        v-if="available.actions.length"
+                                        class="text-right font-medium"
+                                    >
+                                        @lang('admin::app.components.datagrid.table.actions')
+                                    </div>
                                 </div>
-                            </div>
+                            </template>
                         </template>
 
-                        <template v-else>
-                            <div class="row grid border-b px-4 py-6 text-center text-gray-600 dark:border-gray-800 dark:text-gray-300">
-                                <p>@lang('admin::app.components.datagrid.table.no-records-available')</p>
-                            </div>
+                        <template #body="{
+                            isLoading,
+                            available,
+                            applied,
+                            selectAll,
+                            sort,
+                            performAction,
+                            gridTemplateColumns
+                        }">
+                            <template v-if="isLoading">
+                                <x-admin::shimmer.datagrid.table.body />
+                            </template>
+
+                            <template v-else>
+                                <template v-if="available.records.length">
+                                    <!-- Desktop Rows -->
+                                    <div
+                                        class="attio-table-row grid min-w-full items-center gap-3 max-lg:hidden"
+                                        v-for="record in available.records"
+                                        :key="record.id"
+                                        :style="`grid-template-columns: ${attioGridTemplate(available)}`"
+                                    >
+                                        <!-- Mass Action Checkbox -->
+                                        <div v-if="available.massActions.length" class="flex items-center">
+                                            <label :for="`mass_action_select_record_${record[available.meta.primary_column]}`" class="flex items-center cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    :name="`mass_action_select_record_${record[available.meta.primary_column]}`"
+                                                    :value="record[available.meta.primary_column]"
+                                                    :id="`mass_action_select_record_${record[available.meta.primary_column]}`"
+                                                    class="peer sr-only"
+                                                    v-model="applied.massActions.indices"
+                                                >
+                                                <span
+                                                    class="attio-checkbox-box"
+                                                    :class="{ 'is-checked': applied.massActions.indices.includes(record[available.meta.primary_column]) }"
+                                                >
+                                                    <svg
+                                                        v-if="applied.massActions.indices.includes(record[available.meta.primary_column])"
+                                                        class="h-3 w-3"
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        stroke-width="3"
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                    >
+                                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                                    </svg>
+                                                </span>
+                                            </label>
+                                        </div>
+
+                                        <!-- Columns -->
+                                        <template v-for="column in available.columns" :key="column.index">
+                                            <template v-if="column.visibility">
+                                                <!-- Name with circular monogram -->
+                                                <div
+                                                    v-if="column.index === 'name'"
+                                                    class="flex min-w-0 items-center gap-2.5"
+                                                >
+                                                    <span class="attio-avatar-mono">
+                                                        @{{ initials(record.name) }}
+                                                    </span>
+                                                    <span
+                                                        class="truncate font-medium text-gray-900 dark:text-white"
+                                                        :title="record.name"
+                                                        v-text="record.name || '—'"
+                                                    ></span>
+                                                </div>
+
+                                                <!-- Location Pill -->
+                                                <div
+                                                    v-else-if="column.index === 'location'"
+                                                    class="min-w-0"
+                                                >
+                                                    <span
+                                                        v-if="record.location && record.location !== '-'"
+                                                        class="attio-location-pill"
+                                                        :title="record.location"
+                                                    >
+                                                        <svg class="h-3 w-3 shrink-0 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path>
+                                                            <circle cx="12" cy="10" r="3"></circle>
+                                                        </svg>
+                                                        <span class="truncate" v-text="record.location"></span>
+                                                    </span>
+                                                    <span v-else class="text-gray-400">—</span>
+                                                </div>
+
+                                                <!-- Mobile Number -->
+                                                <p
+                                                    v-else-if="column.index === 'mobile_number'"
+                                                    class="truncate tabular-nums text-gray-700 dark:text-gray-300"
+                                                    :title="record.mobile_number"
+                                                    v-text="record.mobile_number || '—'"
+                                                ></p>
+
+                                                <!-- Address / Last Visit / Other Columns -->
+                                                <p
+                                                    v-else
+                                                    class="truncate"
+                                                    :class="(record[column.index] && record[column.index] !== '-') ? 'text-gray-600 dark:text-gray-300' : 'text-gray-400'"
+                                                    :title="record[column.index]"
+                                                    v-text="(record[column.index] && record[column.index] !== '-') ? record[column.index] : '—'"
+                                                ></p>
+                                            </template>
+                                        </template>
+
+                                        <!-- Actions -->
+                                        <div
+                                            class="flex items-center justify-end gap-1"
+                                            v-if="available.actions.length"
+                                        >
+                                            <template v-for="action in record.actions" :key="action.index">
+                                                <button
+                                                    v-if="action.index === 'edit'"
+                                                    type="button"
+                                                    class="attio-row-action-btn"
+                                                    :title="action.title"
+                                                    @click="editModal(action.url)"
+                                                >
+                                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
+                                                        <path d="m15 5 4 4"></path>
+                                                    </svg>
+                                                </button>
+
+                                                <button
+                                                    v-else
+                                                    type="button"
+                                                    class="attio-row-action-btn is-danger"
+                                                    :title="action.title"
+                                                    @click="performAction(action)"
+                                                >
+                                                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <path d="M3 6h18"></path>
+                                                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                                                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                                                    </svg>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+
+                                    <!-- Mobile Card View -->
+                                    <div
+                                        class="hidden border-b border-gray-100 px-4 py-3.5 text-gray-800 dark:border-gray-800 dark:text-gray-200 max-lg:block"
+                                        v-for="record in available.records"
+                                        :key="`mobile-${record.id}`"
+                                    >
+                                        <div class="mb-2 flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2.5">
+                                                <label v-if="available.massActions.length" :for="`mobile_mass_action_select_record_${record[available.meta.primary_column]}`" class="flex items-center cursor-pointer">
+                                                    <input
+                                                        type="checkbox"
+                                                        :name="`mobile_mass_action_select_record_${record[available.meta.primary_column]}`"
+                                                        :value="record[available.meta.primary_column]"
+                                                        :id="`mobile_mass_action_select_record_${record[available.meta.primary_column]}`"
+                                                        class="peer sr-only"
+                                                        v-model="applied.massActions.indices"
+                                                    >
+                                                    <span
+                                                        class="attio-checkbox-box"
+                                                        :class="{ 'is-checked': applied.massActions.indices.includes(record[available.meta.primary_column]) }"
+                                                    >
+                                                        <svg
+                                                            v-if="applied.massActions.indices.includes(record[available.meta.primary_column])"
+                                                            class="h-3 w-3"
+                                                            viewBox="0 0 24 24"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            stroke-width="3"
+                                                            stroke-linecap="round"
+                                                            stroke-linejoin="round"
+                                                        >
+                                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                                        </svg>
+                                                    </span>
+                                                </label>
+
+                                                <span class="attio-avatar-mono">@{{ initials(record.name) }}</span>
+                                                <span class="font-medium text-sm text-gray-900 dark:text-white" v-text="record.name"></span>
+                                            </div>
+
+                                            <div class="flex items-center gap-1" v-if="available.actions.length">
+                                                <template v-for="action in record.actions" :key="action.index">
+                                                    <button
+                                                        v-if="action.index === 'edit'"
+                                                        type="button"
+                                                        class="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-400 hover:bg-gray-100 hover:text-gray-900"
+                                                        :title="action.title"
+                                                        @click="editModal(action.url)"
+                                                    >
+                                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
+                                                            <path d="m15 5 4 4"></path>
+                                                        </svg>
+                                                    </button>
+
+                                                    <button
+                                                        v-else
+                                                        type="button"
+                                                        class="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-400 hover:bg-red-50 hover:text-red-600"
+                                                        :title="action.title"
+                                                        @click="performAction(action)"
+                                                    >
+                                                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                                                            <path d="M3 6h18"></path>
+                                                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                                                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                                                        </svg>
+                                                    </button>
+                                                </template>
+                                            </div>
+                                        </div>
+
+                                        <div class="grid gap-1 text-xs text-gray-600 dark:text-gray-300 pl-7">
+                                            <div>@{{ record.mobile_number }}</div>
+                                            <div v-if="record.location && record.location !== '-'" class="inline-flex w-fit items-center gap-1 attio-location-pill">
+                                                @{{ record.location }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <template v-else>
+                                    <div class="px-4 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                                        @lang('admin::app.components.datagrid.table.no-records-available')
+                                    </div>
+                                </template>
+
+                                <!-- Integrated Attio Pagination Footer -->
+                                <div class="attio-grid-footer" v-if="available.meta && available.meta.total !== undefined">
+                                    <div>
+                                        <span class="font-medium text-gray-900 dark:text-white">
+                                            @{{ available.meta.from ?? 0 }}&ndash;@{{ available.meta.to ?? 0 }}
+                                        </span>
+                                        <span class="text-gray-500 dark:text-gray-400">
+                                            of @{{ available.meta.total }}
+                                        </span>
+                                    </div>
+
+                                    <div class="flex items-center gap-3">
+                                        <select
+                                            class="cursor-pointer rounded-md border border-transparent bg-transparent py-1 pl-1 pr-2 text-xs font-medium text-gray-600 hover:bg-gray-100 focus:outline-none dark:text-gray-300 dark:hover:bg-gray-800"
+                                            :value="applied.pagination.perPage"
+                                            @change="changePerPage($event.target.value)"
+                                        >
+                                            <option
+                                                v-for="opt in (available.meta.per_page_options || [10, 20, 30, 40, 50])"
+                                                :key="opt"
+                                                :value="opt"
+                                            >
+                                                @{{ opt }} / page
+                                            </option>
+                                        </select>
+
+                                        <div class="flex items-center gap-1">
+                                            <button
+                                                type="button"
+                                                class="attio-pager-btn"
+                                                :disabled="(available.meta.current_page || 1) <= 1"
+                                                @click="goToPage((available.meta.current_page || 1) - 1)"
+                                                aria-label="Previous page"
+                                            >
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="m15 18-6-6 6-6"></path>
+                                                </svg>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                class="attio-pager-btn"
+                                                :disabled="(available.meta.current_page || 1) >= (available.meta.last_page || 1)"
+                                                @click="goToPage((available.meta.current_page || 1) + 1)"
+                                                aria-label="Next page"
+                                            >
+                                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="m9 18 6-6-6-6"></path>
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
                         </template>
-                    </template>
-                </template>
-            </x-admin::datagrid>
+                    </x-admin::datagrid>
+                </div>
+            </div>
 
             <!-- Add / Edit Customer Modal -->
             <x-admin::form
@@ -196,7 +482,7 @@
                 <form @submit="handleSubmit($event, updateOrCreate)">
                     <x-admin::modal ref="customerModal">
                         <x-slot:header>
-                            <p class="text-lg font-bold text-gray-800 dark:text-white">
+                            <p class="attio-modal-title">
                                 @{{
                                     isEditMode
                                         ? "@lang('customer_database::app.index.edit-title')"
@@ -297,7 +583,7 @@
                                         name="last_visit"
                                         v-bind="field"
                                         :class="[errors.length ? 'border !border-red-600 hover:border-red-600' : '']"
-                                        class="w-full rounded border border-gray-300 px-2.5 py-2 text-sm font-normal text-gray-800 transition-all hover:border-gray-400 focus:border-gray-400 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-gray-400 dark:focus:border-gray-400"
+                                        class="attio-input w-full"
                                     />
                                 </v-field>
 
@@ -306,22 +592,32 @@
                         </x-slot>
 
                         <x-slot:footer>
-                            <div class="flex items-center justify-end gap-2.5">
+                            <div class="flex items-center justify-end gap-2">
                                 <button
                                     type="button"
-                                    class="secondary-button"
+                                    class="attio-btn-outline"
                                     @click="$refs.customerModal.close()"
                                 >
                                     @lang('customer_database::app.index.cancel-btn')
                                 </button>
 
-                                <x-admin::button
-                                    button-type="submit"
-                                    class="primary-button justify-center"
-                                    :title="trans('customer_database::app.index.save-btn')"
-                                    ::loading="isProcessing"
-                                    ::disabled="isProcessing"
-                                />
+                                <button
+                                    type="submit"
+                                    class="attio-btn-primary"
+                                    :disabled="isProcessing"
+                                >
+                                    <svg
+                                        v-if="isProcessing"
+                                        class="h-3.5 w-3.5 animate-spin"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        aria-hidden="true"
+                                    >
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                    </svg>
+                                    <span>@lang('customer_database::app.index.save-btn')</span>
+                                </button>
                             </div>
                         </x-slot>
                     </x-admin::modal>
@@ -331,7 +627,7 @@
             <!-- Import Customers Excel / CSV Modal -->
             <x-admin::modal ref="importModal">
                 <x-slot:header>
-                    <p class="text-lg font-bold text-gray-800 dark:text-white">
+                    <p class="attio-modal-title">
                         @lang('customer_database::app.index.import-modal.title')
                     </p>
                 </x-slot>
@@ -352,11 +648,15 @@
 
                                 <a
                                     href="{{ route('admin.customer_database.download_sample') }}"
-                                    class="secondary-button inline-flex items-center gap-1 px-3 py-1.5 text-xs"
+                                    class="attio-btn-outline"
                                     download
                                 >
-                                    <span class="icon-download text-base"></span>
-                                    @lang('customer_database::app.index.import-modal.download-sample-btn')
+                                    <svg class="h-3.5 w-3.5 text-gray-600 dark:text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="7 10 12 15 17 10"></polyline>
+                                        <line x1="12" x2="12" y1="15" y2="3"></line>
+                                    </svg>
+                                    <span>@lang('customer_database::app.index.import-modal.download-sample-btn')</span>
                                 </a>
                             </div>
 
@@ -424,7 +724,7 @@
                     <div class="flex items-center justify-end gap-2">
                         <button
                             type="button"
-                            class="secondary-button"
+                            class="attio-btn-outline"
                             @click="$refs.importModal.close()"
                             :disabled="isImporting"
                         >
@@ -433,7 +733,7 @@
 
                         <button
                             type="button"
-                            class="primary-button"
+                            class="attio-btn-primary"
                             @click="uploadExcelFile"
                             :disabled="isImporting || !selectedImportFile"
                         >
@@ -447,7 +747,7 @@
             <!-- Import Results Summary Modal -->
             <x-admin::modal ref="importResultModal" size="large">
                 <x-slot:header>
-                    <p class="text-lg font-bold text-gray-800 dark:text-white">
+                    <p class="attio-modal-title">
                         @lang('customer_database::app.index.import-modal.results-title')
                     </p>
                 </x-slot>
@@ -514,7 +814,7 @@
                     <div class="flex items-center justify-end">
                         <button
                             type="button"
-                            class="primary-button"
+                            class="attio-btn-primary"
                             @click="closeImportResultModal"
                         >
                             @lang('customer_database::app.index.import-modal.done-btn')
@@ -564,6 +864,12 @@
 
                         return count;
                     },
+
+                    totalRecords() {
+                        const total = this.$refs.datagrid?.available?.meta?.total;
+
+                        return total !== undefined && total !== null ? total : null;
+                    },
                 },
 
                 mounted() {
@@ -574,9 +880,69 @@
                     if (! hasSavedGrid && this.$refs.datagrid) {
                         this.$refs.datagrid.changePerPageOption(50);
                     }
+
+                    const urlSearch = new URLSearchParams(window.location.search).get('search');
+                    if (urlSearch && this.$refs.datagrid) {
+                        this.$refs.datagrid.search({
+                            columns: [{ index: 'all', value: [urlSearch.trim()] }],
+                        });
+                    }
                 },
 
                 methods: {
+                    initials(name) {
+                        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+                        if (! parts.length) {
+                            return '?';
+                        }
+                        if (parts.length >= 2) {
+                            return (parts[0][0] + parts[1][0]).toUpperCase();
+                        }
+
+                        return parts[0].slice(0, 2).toUpperCase();
+                    },
+
+                    attioGridTemplate(available) {
+                        const tracks = [];
+                        if (available?.massActions?.length) {
+                            tracks.push('28px');
+                        }
+                        (available?.columns || []).forEach((col) => {
+                            if (! col.visibility) {
+                                return;
+                            }
+                            if (col.index === 'name') {
+                                tracks.push('minmax(160px, 1.25fr)');
+                            } else if (col.index === 'mobile_number') {
+                                tracks.push('minmax(115px, 0.9fr)');
+                            } else if (col.index === 'location') {
+                                tracks.push('minmax(115px, 0.9fr)');
+                            } else if (col.index === 'address') {
+                                tracks.push('minmax(125px, 1fr)');
+                            } else if (col.index === 'last_visit' || col.index === 'created_at') {
+                                tracks.push('minmax(128px, 0.95fr)');
+                            } else {
+                                tracks.push('minmax(120px, 1fr)');
+                            }
+                        });
+                        if (available?.actions?.length) {
+                            tracks.push('76px');
+                        }
+
+                        return tracks.join(' ');
+                    },
+
+                    goToPage(newPage) {
+                        if (this.$refs.datagrid && newPage >= 1) {
+                            this.$refs.datagrid.changePage(newPage);
+                        }
+                    },
+
+                    changePerPage(perPage) {
+                        if (this.$refs.datagrid) {
+                            this.$refs.datagrid.changePerPageOption(Number(perPage));
+                        }
+                    },
                     openModal() {
                         this.isEditMode = false;
 

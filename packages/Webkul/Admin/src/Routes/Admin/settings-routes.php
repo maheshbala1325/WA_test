@@ -30,7 +30,7 @@ Route::prefix('settings')->group(function () {
     /**
      * Settings routes.
      */
-    Route::controller(SettingController::class)->prefix('settings')->group(function () {
+    Route::controller(SettingController::class)->group(function () {
         Route::get('', 'index')->name('admin.settings.index');
 
         Route::get('search', 'search')->name('admin.settings.search');

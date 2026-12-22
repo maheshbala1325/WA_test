@@ -31,7 +31,6 @@ class Product extends Model implements ProductContract
         'start_date',
         'max_ceiling_value',
         'min_ceiling_value',
-        'auura_scheme_id',
         'status',
         'sku',
         'description',

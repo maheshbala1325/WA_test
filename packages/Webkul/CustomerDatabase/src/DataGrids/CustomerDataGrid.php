@@ -42,7 +42,8 @@ class CustomerDataGrid extends DataGrid
                 'customers.mobile_number',
                 'customers.location',
                 'customers.address',
-                'customers.last_visit'
+                'customers.last_visit',
+                'customers.created_at'
             );
 
         $this->addFilter('id', 'customers.id');
@@ -51,6 +52,7 @@ class CustomerDataGrid extends DataGrid
         $this->addFilter('location', 'customers.location');
         $this->addFilter('address', 'customers.address');
         $this->addFilter('last_visit', 'customers.last_visit');
+        $this->addFilter('created_at', 'customers.created_at');
 
         return $queryBuilder;
     }
@@ -120,9 +122,20 @@ class CustomerDataGrid extends DataGrid
             'sortable' => true,
             'searchable' => false,
             'filterable' => true,
-            'filterable_type' => 'date_range',
             'closure' => fn ($row) => ! empty($row->last_visit)
                 ? Carbon::parse($row->last_visit)->format('Y-m-d H:i')
+                : '-',
+        ]);
+
+        $this->addColumn([
+            'index' => 'created_at',
+            'label' => trans('customer_database::app.index.datagrid.customer-added'),
+            'type' => 'date',
+            'sortable' => true,
+            'searchable' => false,
+            'filterable' => true,
+            'closure' => fn ($row) => ! empty($row->created_at)
+                ? Carbon::parse($row->created_at)->format('Y-m-d H:i')
                 : '-',
         ]);
     }

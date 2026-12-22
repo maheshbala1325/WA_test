@@ -587,19 +587,6 @@ class DashboardController extends Controller
 
         $defaultPipeline = Pipeline::where('is_default', 1)->first();
         $uploadSource = Source::where('name', 'Upload')->first();
-        $auuraSource = Source::where('name', 'like', '%Auura%')->first();
-
-        $auuraAppLeadIds = Cache::remember('crm_auura_app_lead_ids', 60, function () {
-            return DB::table('lead_activities')
-                ->join('activities', 'activities.id', '=', 'lead_activities.activity_id')
-                ->where(function ($q) {
-                    $q->where('activities.title', 'like', '%Auura App%')
-                        ->orWhere('activities.comment', 'like', '%Auura App%');
-                })
-                ->pluck('lead_activities.lead_id')
-                ->unique()
-                ->toArray();
-        });
 
         $branchRoutedLeadIds = Cache::remember('crm_branch_routed_lead_ids', 60, function () {
             return DB::table('lead_activities')
@@ -611,7 +598,7 @@ class DashboardController extends Controller
         });
 
         // 1. New Leads Queue: Only raw inbound leads with NO branch assigned yet (universal pool)
-        // Strictly includes: genuine Default Pipeline incoming leads (web forms, webhooks) and Auura App enquiries.
+        // Strictly includes: genuine Default Pipeline incoming leads (web forms, webhooks).
         // Strictly excludes: contacts pushed to Chits, Loans, Insurance, or bulk-uploaded contact backlogs.
         $unassignedQuery = Lead::with(['person.attribute_values', 'stage', 'pipeline', 'source'])
             ->whereNull('leads.user_id')
@@ -621,8 +608,8 @@ class DashboardController extends Controller
             });
 
         if ($defaultPipeline) {
-            $unassignedQuery->where(function ($sub) use ($defaultPipeline, $uploadSource, $auuraSource) {
-                // 1. Genuine incoming leads from Default Pipeline (excluding bulk Upload)
+            $unassignedQuery->where(function ($sub) use ($defaultPipeline, $uploadSource) {
+                // Genuine incoming leads from Default Pipeline (excluding bulk Upload)
                 $sub->where(function ($pSub) use ($defaultPipeline, $uploadSource) {
                     $pSub->where('leads.lead_pipeline_id', $defaultPipeline->id);
                     if ($uploadSource) {
@@ -632,15 +619,6 @@ class DashboardController extends Controller
                         });
                     }
                 });
-
-                // 2. Inquiries from Auura Applications (regardless of pipeline)
-                if ($auuraSource) {
-                    $sub->orWhere('leads.lead_source_id', $auuraSource->id);
-                }
-
-                if (! empty($auuraAppLeadIds)) {
-                    $sub->orWhereIn('leads.id', $auuraAppLeadIds);
-                }
             });
         }
 
