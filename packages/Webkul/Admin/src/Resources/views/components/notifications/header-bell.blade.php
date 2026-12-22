@@ -511,7 +511,13 @@
                 },
 
                 handleBannerClick(banner) {
-                    // Mark as read in backend
+                    const navigate = () => {
+                        this.dismissBanner(banner.id);
+                        if (banner.redirect_url) {
+                            this.safeNavigate(banner.redirect_url);
+                        }
+                    };
+
                     if (!banner.is_read) {
                         this.$axios.post("{{ route('admin.crm_notifications.read', ':id') }}".replace(':id', banner.id))
                             .then(() => {
@@ -520,32 +526,31 @@
                                 const match = this.notifications.find(n => n.id === banner.id);
                                 if (match) match.is_read = true;
                             })
-                            .catch(() => {});
-                    }
-
-                    // Dismiss from banner stack
-                    this.dismissBanner(banner.id);
-
-                    // Navigate directly to record safely on current origin
-                    if (banner.redirect_url) {
-                        this.safeNavigate(banner.redirect_url);
+                            .catch(() => {})
+                            .finally(navigate);
+                    } else {
+                        navigate();
                     }
                 },
 
                 handleNotificationClick(item) {
+                    const navigate = () => {
+                        this.isOpen = false;
+                        if (item.redirect_url) {
+                            this.safeNavigate(item.redirect_url);
+                        }
+                    };
+
                     if (!item.is_read) {
                         this.$axios.post("{{ route('admin.crm_notifications.read', ':id') }}".replace(':id', item.id))
                             .then(() => {
                                 item.is_read = true;
                                 if (this.unreadCount > 0) this.unreadCount--;
                             })
-                            .catch(() => {});
-                    }
-
-                    this.isOpen = false;
-
-                    if (item.redirect_url) {
-                        this.safeNavigate(item.redirect_url);
+                            .catch(() => {})
+                            .finally(navigate);
+                    } else {
+                        navigate();
                     }
                 },
 

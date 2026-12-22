@@ -42,6 +42,12 @@ class CrmNotificationService
                 ->where('related_id', $relatedId)
                 ->where('is_read', false)
                 ->first();
+        } elseif ($type === 'whatsapp_received' && $redirectUrl) {
+            $existing = CrmNotification::where('user_id', $userId)
+                ->where('type', $type)
+                ->where('redirect_url', $redirectUrl)
+                ->where('is_read', false)
+                ->first();
         } else {
             $existing = CrmNotification::where('user_id', $userId)
                 ->where('type', $type)

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Webkul\CustomerDatabase\Models\Customer;
 use Webkul\WhatsApp\Models\WhatsAppMessage;
+use Webkul\WhatsApp\Services\WhatsAppService;
 use Webkul\WhatsAppBroadcast\Models\WhatsAppBroadcastCampaign;
 use Webkul\WhatsAppBroadcast\Models\WhatsAppBroadcastLog;
 use Webkul\WhatsAppBroadcast\Models\WhatsAppTemplate;
@@ -180,6 +181,7 @@ class DashboardMetricsService
                 'wm.from_number',
                 'wm.body',
                 'wm.type',
+                'wm.raw_payload',
                 'wm.created_at',
                 'lp.peer_key',
             ]);
@@ -197,10 +199,21 @@ class DashboardMetricsService
                 $body = '['.strtoupper((string) ($row->type ?: 'message')).']';
             }
 
+            $customerName = $customerNames[$row->peer_key] ?? null;
+            if (! $customerName && ! empty($row->raw_payload)) {
+                $decoded = is_string($row->raw_payload) ? json_decode($row->raw_payload, true) : $row->raw_payload;
+                if (is_array($decoded)) {
+                    $profile = trim((string) (data_get($decoded, '_profile_name') ?? data_get($decoded, 'contacts.0.profile.name') ?? ''));
+                    if ($profile !== '' && preg_replace('/\D+/', '', $profile) !== (string) $row->peer_key) {
+                        $customerName = $profile;
+                    }
+                }
+            }
+
             return [
                 'id'            => (int) $row->id,
                 'phone'         => (string) $row->from_number,
-                'customer_name' => $customerNames[$row->peer_key] ?? null,
+                'customer_name' => $customerName,
                 'last_message'  => $body,
                 'received_at'   => $row->created_at ? Carbon::parse($row->created_at)->toIso8601String() : null,
             ];
@@ -403,7 +416,8 @@ class DashboardMetricsService
         string $metric,
         ?int $campaignId = null,
         string $search = '',
-        int $limit = 150
+        int $limit = 200,
+        int $offset = 0
     ): array {
         if (! Schema::hasTable('whatsapp_broadcast_logs') || ! Schema::hasTable('whatsapp_broadcast_campaigns')) {
             return [
@@ -411,6 +425,7 @@ class DashboardMetricsService
                 'campaign_id'   => $campaignId,
                 'campaign_name' => null,
                 'total'         => 0,
+                'has_more'      => false,
                 'items'         => [],
             ];
         }
@@ -429,6 +444,7 @@ class DashboardMetricsService
                 'campaign_id'   => $campaignId,
                 'campaign_name' => $campaignName,
                 'total'         => 0,
+                'has_more'      => false,
                 'items'         => [],
             ];
         }
@@ -494,6 +510,7 @@ class DashboardMetricsService
         $rows = $query
             ->orderByDesc($orderCol)
             ->orderByDesc('wbl.id')
+            ->offset($offset)
             ->limit($limit)
             ->get($selectCols);
 
@@ -558,7 +575,7 @@ class DashboardMetricsService
                 'customer_name' => $name !== '' ? $name : null,
                 'mobile_number' => (string) $row->mobile_number,
                 'status'        => (string) $row->status,
-                'error_message' => $row->error_message ? (string) $row->error_message : null,
+                'error_message' => WhatsAppService::formatFriendlyError($row->error_message),
                 'sent_at'       => $row->sent_at ? Carbon::parse($row->sent_at)->toIso8601String() : null,
                 'delivered_at'  => $row->delivered_at ? Carbon::parse($row->delivered_at)->toIso8601String() : null,
                 'read_at'       => $row->read_at ? Carbon::parse($row->read_at)->toIso8601String() : null,
@@ -575,6 +592,7 @@ class DashboardMetricsService
             'campaign_id'   => $campaignId,
             'campaign_name' => $campaignName,
             'total'         => $total,
+            'has_more'      => ($offset + count($items)) < $total,
             'items'         => $items,
         ];
     }

@@ -55,10 +55,11 @@ class DashboardController extends Controller
             : null;
 
         $search = trim((string) $request->query('search', ''));
-        $limit = max(1, min(200, (int) $request->query('limit', 150)));
+        $limit = max(1, min(500, (int) $request->query('limit', 200)));
+        $offset = max(0, (int) $request->query('offset', 0));
 
         return response()->json([
-            'data' => $this->metricsService->getKpiBreakdown($metric, $campaignId, $search, $limit),
+            'data' => $this->metricsService->getKpiBreakdown($metric, $campaignId, $search, $limit, $offset),
         ]);
     }
 }

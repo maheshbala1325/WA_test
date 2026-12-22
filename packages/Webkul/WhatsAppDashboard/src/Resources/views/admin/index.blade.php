@@ -170,10 +170,18 @@
 
             .wa-modal-panel {
                 width: 100%;
-                max-width: 880px;
+                max-width: 720px;
                 max-height: 85vh;
                 display: flex;
                 flex-direction: column;
+            }
+
+            .wa-modal-scroll {
+                flex: 1 1 0%;
+                min-height: 0;
+                max-height: 55vh;
+                overflow-y: auto;
+                overflow-x: auto;
             }
         </style>
     @endPushOnce
@@ -465,7 +473,12 @@
                                             All customer conversations have been replied to.
                                         </td>
                                     </tr>
-                                    <tr v-for="item in metrics.pending_enquiries" :key="item.id" class="attio-table-row">
+                                    <tr
+                                        v-for="item in metrics.pending_enquiries"
+                                        :key="item.id"
+                                        class="attio-table-row cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-900/50"
+                                        @click="openCustomerChat(item)"
+                                    >
                                         <td class="px-4 py-2.5">
                                             <div class="flex items-center gap-2.5">
                                                 <span class="attio-avatar-mono">
@@ -502,7 +515,10 @@
                     class="wa-modal-backdrop attio-modal-overlay"
                     @click.self="closeKpiModal"
                 >
-                    <div class="wa-modal-panel attio-modal-card overflow-hidden">
+                    <div
+                        class="wa-modal-panel attio-modal-card overflow-hidden"
+                        :style="{ maxWidth: selectedCampaign ? '640px' : '740px' }"
+                    >
                         <!-- Modal Header -->
                         <div class="attio-modal-header flex-wrap">
                             <div>
@@ -568,49 +584,53 @@
                         </div>
 
                         <!-- Modal Table Body -->
-                        <div class="flex-1 overflow-auto">
-                            <div v-if="kpiModal.loading" class="px-5 py-10 text-center text-xs text-gray-500 dark:text-gray-400">
+                        <div
+                            ref="kpiModalScroll"
+                            class="wa-modal-scroll"
+                            @scroll="onKpiModalScroll"
+                        >
+                            <div v-if="kpiModal.loading" class="px-4 py-10 text-center text-xs text-gray-500 dark:text-gray-400">
                                 Loading recipient details...
                             </div>
 
-                            <div v-else-if="kpiModal.error" class="px-5 py-8 text-center text-xs text-red-600 dark:text-red-400">
+                            <div v-else-if="kpiModal.error" class="px-4 py-8 text-center text-xs text-red-600 dark:text-red-400">
                                 @{{ kpiModal.error }}
                             </div>
 
                             <table v-else class="w-full text-left text-xs">
                                 <thead class="attio-table-head sticky top-0 z-10">
                                     <tr>
-                                        <th class="px-5 py-2.5 font-medium">Customer</th>
-                                        <th v-if="! selectedCampaign" class="px-3 py-2.5 font-medium">Campaign</th>
+                                        <th class="px-4 py-2 font-medium">Customer</th>
+                                        <th v-if="! selectedCampaign" class="px-3 py-2 font-medium">Campaign</th>
 
                                         <template v-if="kpiModal.metric === 'sent'">
-                                            <th class="px-3 py-2.5 font-medium">Status</th>
-                                            <th class="px-5 py-2.5 text-right font-medium">Sent At</th>
+                                            <th class="px-3 py-2 font-medium">Status</th>
+                                            <th class="px-4 py-2 text-right font-medium">Sent At</th>
                                         </template>
 
                                         <template v-else-if="kpiModal.metric === 'delivered'">
-                                            <th class="px-3 py-2.5 font-medium">Read Status</th>
-                                            <th class="px-5 py-2.5 text-right font-medium">Delivered At</th>
+                                            <th class="px-3 py-2 font-medium">Read Status</th>
+                                            <th class="px-4 py-2 text-right font-medium">Delivered At</th>
                                         </template>
 
                                         <template v-else-if="kpiModal.metric === 'read'">
-                                            <th class="px-5 py-2.5 text-right font-medium">Read At</th>
+                                            <th class="px-4 py-2 text-right font-medium">Read At</th>
                                         </template>
 
                                         <template v-else-if="kpiModal.metric === 'replied'">
-                                            <th class="px-3 py-2.5 font-medium">Reply Message</th>
-                                            <th class="px-5 py-2.5 text-right font-medium">Replied At</th>
+                                            <th class="px-3 py-2 font-medium">Reply Message</th>
+                                            <th class="px-4 py-2 text-right font-medium">Replied At</th>
                                         </template>
 
                                         <template v-else-if="kpiModal.metric === 'failed'">
-                                            <th class="px-3 py-2.5 font-medium">Failure Reason</th>
-                                            <th class="px-5 py-2.5 text-right font-medium">Time</th>
+                                            <th class="px-3 py-2 font-medium">Failure Reason</th>
+                                            <th class="px-4 py-2 text-right font-medium">Time</th>
                                         </template>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                     <tr v-if="! kpiModal.items.length">
-                                        <td :colspan="modalColSpan" class="px-5 py-10 text-center text-gray-500 dark:text-gray-400">
+                                        <td :colspan="modalColSpan" class="px-4 py-10 text-center text-gray-500 dark:text-gray-400">
                                             @{{ activeModalMeta.emptyText }}
                                         </td>
                                     </tr>
@@ -619,13 +639,13 @@
                                         :key="item.id"
                                         class="attio-table-row"
                                     >
-                                        <td class="px-5 py-2.5">
+                                        <td class="px-4 py-2">
                                             <div class="flex items-center gap-2.5">
                                                 <span class="attio-avatar-mono">
                                                     @{{ initials(item.customer_name || item.mobile_number) }}
                                                 </span>
-                                                <div>
-                                                    <p class="font-medium text-gray-900 dark:text-white">
+                                                <div class="min-w-0">
+                                                    <p class="truncate font-medium text-gray-900 dark:text-white" style="max-width: 180px;">
                                                         @{{ item.customer_name || item.mobile_number }}
                                                     </p>
                                                     <p v-if="item.customer_name" class="text-xs text-gray-500 dark:text-gray-400">
@@ -635,17 +655,17 @@
                                             </div>
                                         </td>
 
-                                        <td v-if="! selectedCampaign" class="px-3 py-2.5">
-                                            <div class="truncate font-medium text-gray-800 dark:text-gray-200" style="max-width: 190px;" :title="item.campaign_name">
+                                        <td v-if="! selectedCampaign" class="px-3 py-2">
+                                            <div class="truncate font-medium text-gray-800 dark:text-gray-200" style="max-width: 160px;" :title="item.campaign_name">
                                                 @{{ item.campaign_name }}
                                             </div>
-                                            <div class="truncate text-xs text-gray-500 dark:text-gray-400" style="max-width: 190px;" :title="item.template_name">
+                                            <div class="truncate text-xs text-gray-500 dark:text-gray-400" style="max-width: 160px;" :title="item.template_name">
                                                 @{{ item.template_name }}
                                             </div>
                                         </td>
 
                                         <template v-if="kpiModal.metric === 'sent'">
-                                            <td class="px-3 py-2.5">
+                                            <td class="px-3 py-2">
                                                 <span
                                                     class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
                                                     :class="logStatusClass(item.status)"
@@ -653,13 +673,13 @@
                                                     @{{ titleCase(item.status) }}
                                                 </span>
                                             </td>
-                                            <td class="whitespace-nowrap px-5 py-2.5 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
+                                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
                                                 @{{ formatShortDate(item.sent_at || item.created_at) }}
                                             </td>
                                         </template>
 
                                         <template v-else-if="kpiModal.metric === 'delivered'">
-                                            <td class="px-3 py-2.5">
+                                            <td class="px-3 py-2">
                                                 <span
                                                     v-if="item.status === 'read' || item.read_at"
                                                     class="inline-flex rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
@@ -673,35 +693,35 @@
                                                     Not read yet
                                                 </span>
                                             </td>
-                                            <td class="whitespace-nowrap px-5 py-2.5 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
+                                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
                                                 @{{ formatShortDate(item.delivered_at || item.read_at || item.sent_at) }}
                                             </td>
                                         </template>
 
                                         <template v-else-if="kpiModal.metric === 'read'">
-                                            <td class="whitespace-nowrap px-5 py-2.5 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
+                                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
                                                 @{{ formatShortDate(item.read_at || item.delivered_at) }}
                                             </td>
                                         </template>
 
                                         <template v-else-if="kpiModal.metric === 'replied'">
-                                            <td class="px-3 py-2.5 text-gray-700 dark:text-gray-300">
-                                                <div class="truncate" style="max-width: 280px;" :title="item.reply_message || 'Customer replied'">
+                                            <td class="px-3 py-2 text-gray-700 dark:text-gray-300">
+                                                <div class="truncate" style="max-width: 240px;" :title="item.reply_message || 'Customer replied'">
                                                     @{{ item.reply_message || 'Replied to broadcast' }}
                                                 </div>
                                             </td>
-                                            <td class="whitespace-nowrap px-5 py-2.5 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
+                                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
                                                 @{{ formatShortDate(item.replied_at) }}
                                             </td>
                                         </template>
 
                                         <template v-else-if="kpiModal.metric === 'failed'">
-                                            <td class="px-3 py-2.5 text-red-600 dark:text-red-400">
+                                            <td class="px-3 py-2 text-red-600 dark:text-red-400">
                                                 <div class="max-w-xs break-words">
                                                     @{{ item.error_message || 'Delivery failed' }}
                                                 </div>
                                             </td>
-                                            <td class="whitespace-nowrap px-5 py-2.5 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
+                                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
                                                 @{{ formatShortDate(item.sent_at || item.created_at) }}
                                             </td>
                                         </template>
@@ -711,10 +731,22 @@
                         </div>
 
                         <!-- Modal Footer -->
-                        <div class="attio-modal-footer justify-between text-xs text-gray-500 dark:text-gray-400">
-                            <span>
-                                Showing @{{ formatNumber(kpiModal.items.length) }} of @{{ formatNumber(kpiModal.total) }} @{{ kpiModal.total === 1 ? 'record' : 'records' }}
-                            </span>
+                        <div class="attio-modal-footer text-xs text-gray-500 dark:text-gray-400" style="justify-content: space-between;">
+                            <div class="flex items-center gap-2.5">
+                                <span>
+                                    Showing @{{ formatNumber(kpiModal.items.length) }} of @{{ formatNumber(kpiModal.total) }} @{{ kpiModal.total === 1 ? 'record' : 'records' }}
+                                </span>
+                                <button
+                                    v-if="kpiModal.hasMore"
+                                    type="button"
+                                    class="attio-btn-outline"
+                                    style="height: 26px; padding: 0 9px; font-size: 11.5px;"
+                                    :disabled="kpiModal.loadingMore"
+                                    @click="loadMoreKpiDetails"
+                                >
+                                    @{{ kpiModal.loadingMore ? 'Loading...' : 'Load more' }}
+                                </button>
+                            </div>
                             <button
                                 type="button"
                                 class="attio-btn-outline"
@@ -757,6 +789,8 @@
                             metric: 'sent',
                             search: '',
                             loading: false,
+                            loadingMore: false,
+                            hasMore: false,
                             error: null,
                             total: 0,
                             items: [],
@@ -924,6 +958,15 @@
                             : campaign.id;
                     },
 
+                    openCustomerChat(item) {
+                        if (! this.chatUrl || ! item?.phone) {
+                            return;
+                        }
+
+                        const sep = this.chatUrl.includes('?') ? '&' : '?';
+                        window.location.href = `${this.chatUrl}${sep}phone=${encodeURIComponent(item.phone)}`;
+                    },
+
                     healthSegments(campaign) {
                         const total = Math.max(1, Number(campaign.recipients_count || 0));
                         const replied = Math.min(total, Number(campaign.replied_count || 0));
@@ -989,7 +1032,9 @@
                         this.kpiModal.search = '';
                         this.kpiModal.items = [];
                         this.kpiModal.total = 0;
-                        this.fetchKpiDetails();
+                        this.kpiModal.hasMore = false;
+                        this.kpiModal.loadingMore = false;
+                        this.fetchKpiDetails(false);
                     },
 
                     closeKpiModal() {
@@ -1005,17 +1050,41 @@
                             clearTimeout(this.searchTimer);
                         }
                         this.searchTimer = setTimeout(() => {
-                            this.fetchKpiDetails();
+                            this.fetchKpiDetails(false);
                         }, 250);
                     },
 
-                    async fetchKpiDetails() {
-                        this.kpiModal.loading = true;
-                        this.kpiModal.error = null;
+                    onKpiModalScroll(event) {
+                        const el = event?.target;
+                        if (! el || this.kpiModal.loading || this.kpiModal.loadingMore || ! this.kpiModal.hasMore) {
+                            return;
+                        }
+                        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
+                            this.loadMoreKpiDetails();
+                        }
+                    },
+
+                    loadMoreKpiDetails() {
+                        if (this.kpiModal.loading || this.kpiModal.loadingMore || ! this.kpiModal.hasMore) {
+                            return;
+                        }
+                        this.fetchKpiDetails(true);
+                    },
+
+                    async fetchKpiDetails(append = false) {
+                        if (append) {
+                            this.kpiModal.loadingMore = true;
+                        } else {
+                            this.kpiModal.loading = true;
+                            this.kpiModal.error = null;
+                        }
 
                         try {
+                            const offset = append ? this.kpiModal.items.length : 0;
                             const params = new URLSearchParams({
                                 metric: this.kpiModal.metric,
+                                limit: '200',
+                                offset: String(offset),
                             });
 
                             if (this.selectedCampaignId) {
@@ -1038,12 +1107,17 @@
 
                             const payload = await res.json();
                             const data = payload?.data || {};
+                            const nextItems = Array.isArray(data.items) ? data.items : [];
                             this.kpiModal.total = Number(data.total || 0);
-                            this.kpiModal.items = Array.isArray(data.items) ? data.items : [];
+                            this.kpiModal.hasMore = Boolean(data.has_more);
+                            this.kpiModal.items = append
+                                ? [...this.kpiModal.items, ...nextItems]
+                                : nextItems;
                         } catch (err) {
                             this.kpiModal.error = err?.message || 'Failed to load recipient details.';
                         } finally {
                             this.kpiModal.loading = false;
+                            this.kpiModal.loadingMore = false;
                         }
                     },
                 },

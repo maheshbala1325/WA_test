@@ -939,6 +939,14 @@ body {
     padding: 8px 11px !important;
 }
 
+.attio-modal-card .attio-input-wrap.w-full {
+    width: 100% !important;
+}
+
+.attio-modal-card input.attio-input.has-icon {
+    padding-left: 34px !important;
+}
+
 .attio-modal-card input:focus,
 .attio-modal-card select:focus,
 .attio-modal-card textarea:focus,

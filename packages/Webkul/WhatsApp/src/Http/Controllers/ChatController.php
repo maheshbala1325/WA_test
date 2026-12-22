@@ -109,6 +109,16 @@ class ChatController extends Controller
             WhatsAppMessage::whereIn('id', $inboundIds)->update(['status' => 'read']);
         }
 
+        $userId = auth()->guard('user')->id();
+        if ($userId && $phone10 !== '') {
+            DB::table('crm_notifications')
+                ->where('user_id', $userId)
+                ->where('type', 'whatsapp_received')
+                ->where('is_read', false)
+                ->where('redirect_url', 'like', "%{$phone10}%")
+                ->update(['is_read' => true, 'read_at' => now()]);
+        }
+
         $mediaService = app(WhatsAppMediaService::class);
         $messages = $query->orderBy('created_at', 'asc')->get()->map(function ($msg) use ($mediaService) {
             $data = $msg->toArray();

@@ -327,8 +327,14 @@ class BroadcastController extends Controller
 
         $logs = WhatsAppBroadcastLog::where('campaign_id', $campaign->id)
             ->orderBy('id')
-            ->limit(500)
-            ->get();
+            ->limit(2000)
+            ->get()
+            ->map(function (WhatsAppBroadcastLog $log) {
+                $item = $log->toArray();
+                $item['error_message'] = WhatsAppService::formatFriendlyError($log->error_message);
+
+                return $item;
+            });
 
         return response()->json([
             'campaign' => $campaign,

@@ -514,8 +514,8 @@
                                             <th class="px-3 py-2.5 font-medium">Customer</th>
                                             <th class="px-3 py-2.5 font-medium">Mobile Number</th>
                                             <th class="px-3 py-2.5 font-medium">Status</th>
-                                            <th class="px-3 py-2.5 font-medium">Message ID</th>
-                                            <th class="px-3 py-2.5 font-medium">Error</th>
+                                            <th class="px-3 py-2.5 font-medium">Updated</th>
+                                            <th class="px-3 py-2.5 font-medium">Failure Reason</th>
                                         </tr>
                                     </thead>
 
@@ -545,11 +545,14 @@
                                                     @{{ log.status }}
                                                 </span>
                                             </td>
-                                            <td class="max-w-[160px] truncate px-3 py-2 font-mono text-gray-500" :title="log.wa_message_id || ''">
-                                                @{{ log.wa_message_id || '-' }}
+                                            <td class="whitespace-nowrap px-3 py-2 text-gray-500 dark:text-gray-400">
+                                                @{{ formatLogTime(log.read_at || log.delivered_at || log.sent_at || log.created_at) }}
                                             </td>
-                                            <td class="max-w-[260px] break-words px-3 py-2 text-red-600 dark:text-red-400">
-                                                @{{ log.error_message || '-' }}
+                                            <td class="max-w-[260px] break-words px-3 py-2">
+                                                <span v-if="log.error_message" class="text-red-600 dark:text-red-400">
+                                                    @{{ log.error_message }}
+                                                </span>
+                                                <span v-else class="text-gray-400">&mdash;</span>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -897,6 +900,19 @@
                                     event.target.value = '';
                                 }
                             });
+                    },
+
+                    formatLogTime(value) {
+                        if (! value) {
+                            return '—';
+                        }
+
+                        const d = new Date(value);
+                        if (Number.isNaN(d.getTime())) {
+                            return value;
+                        }
+
+                        return d.toLocaleDateString([], { day: '2-digit', month: 'short' }) + ', ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
                     },
 
                     defaultCampaignName() {

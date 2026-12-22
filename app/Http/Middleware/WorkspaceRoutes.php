@@ -29,7 +29,7 @@ class WorkspaceRoutes
             'krayin.home', 'privacy_policy', 'data_deletion',
             'super_admin.*',
             'admin.session.*', 'admin.auth.socialite.*', 'admin.forgot_password.*', 'admin.reset_password.*',
-            'admin.user.account.*', 'admin.datagrid.*',
+            'admin.user.account.*', 'admin.datagrid.*', 'admin.crm_notifications.*',
             'admin.whatsapp_dashboard.*', 'admin.whatsapp.*', 'admin.whatsapp_broadcast.*', 'admin.whatsapp_templates.*', 'admin.customer_database.*', 'whatsapp.webhook.*',
             'admin.settings.index', 'admin.settings.search', 'admin.settings.users.*',
             'admin.settings.groups.*', 'admin.settings.roles.*', 'admin.configuration.*'

@@ -802,4 +802,46 @@ class WhatsAppService
             return null;
         }
     }
+
+    /**
+     * Translate raw Meta Cloud API error codes/messages into concise, user-friendly text.
+     */
+    public static function formatFriendlyError(?string $rawError): ?string
+    {
+        $raw = trim((string) ($rawError ?? ''));
+        if ($raw === '') {
+            return null;
+        }
+
+        $lower = strtolower($raw);
+
+        if (str_contains($raw, '131030') || str_contains($lower, 'allowed list')) {
+            return 'Number not in WhatsApp test allowed list';
+        }
+        if (str_contains($raw, '131026') || str_contains($lower, 'undeliverable')) {
+            return 'Number not on WhatsApp or unreachable';
+        }
+        if (str_contains($raw, '131047') || str_contains($lower, 're-engagement')) {
+            return '24-hour customer reply window expired';
+        }
+        if (str_contains($raw, '132000') || str_contains($raw, '131051') || str_contains($lower, 'parameter')) {
+            return 'Template variables mismatch';
+        }
+        if (str_contains($raw, '132001') || str_contains($lower, 'translation')) {
+            return 'Template not approved or language mismatch';
+        }
+        if (str_contains($raw, '131049') || str_contains($lower, 'healthy ecosystem')) {
+            return 'Blocked by WhatsApp message frequency limit';
+        }
+        if (str_contains($raw, '130429') || str_contains($raw, '131056') || str_contains($lower, 'rate limit')) {
+            return 'Sending rate limit reached — try again shortly';
+        }
+        if (str_contains($raw, '190') || str_contains($lower, 'access token') || str_contains($lower, 'not configured')) {
+            return 'WhatsApp API credentials invalid or expired';
+        }
+
+        $cleaned = trim((string) preg_replace('/^\(#?\d+\)\s*/', '', $raw));
+
+        return $cleaned !== '' ? $cleaned : 'Delivery failed by WhatsApp';
+    }
 }

@@ -141,6 +141,14 @@ class CrmNotificationController extends Controller
             }
             $subtitle = implode(' • ', $subtitleParts);
 
+            $displayCustomerName = $personName ?: ($lead?->title ?: null);
+            if (! $displayCustomerName && $item->type === 'whatsapp_received') {
+                $rawTitle = (string) ($item->title ?? '');
+                $displayCustomerName = str_starts_with($rawTitle, 'WhatsApp: ')
+                    ? trim(substr($rawTitle, strlen('WhatsApp: ')))
+                    : ($rawTitle ?: null);
+            }
+
             return [
                 'id' => $item->id,
                 'type' => $item->type,
@@ -151,7 +159,7 @@ class CrmNotificationController extends Controller
                 'related_type' => $item->related_type,
                 'related_id' => $item->related_id,
                 'lead_id' => $leadId,
-                'customer_name' => $personName ?: ($lead?->title ?: null),
+                'customer_name' => $displayCustomerName,
                 'subtitle' => $subtitle,
                 'icon' => $icon,
                 'category_label' => $categoryLabel,
