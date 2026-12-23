@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Webkul\DataGrid\DataGrid;
+use Webkul\DataGrid\Enums\DateRangeOptionEnum;
 
 class CustomerDataGrid extends DataGrid
 {
@@ -134,6 +135,15 @@ class CustomerDataGrid extends DataGrid
             'sortable' => true,
             'searchable' => false,
             'filterable' => true,
+            'filterable_options' => fn () => array_merge(
+                DateRangeOptionEnum::options(),
+                [[
+                    'name'  => 'recently_added',
+                    'label' => 'Recently added',
+                    'from'  => now()->subDays(7)->format('Y-m-d H:i:s'),
+                    'to'    => now()->endOfDay()->format('Y-m-d H:i:s'),
+                ]]
+            ),
             'closure' => fn ($row) => ! empty($row->created_at)
                 ? Carbon::parse($row->created_at)->format('Y-m-d H:i')
                 : '-',

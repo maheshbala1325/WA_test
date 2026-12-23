@@ -247,11 +247,21 @@
                                                     <span class="attio-avatar-mono">
                                                         @{{ initials(record.name) }}
                                                     </span>
-                                                    <span
-                                                        class="truncate font-medium text-gray-900 dark:text-white"
-                                                        :title="record.name"
-                                                        v-text="record.name || '—'"
-                                                    ></span>
+                                                    <div class="min-w-0 flex flex-col items-start gap-0.5">
+                                                        <span
+                                                            class="max-w-full truncate font-medium text-gray-900 dark:text-white"
+                                                            :title="record.name"
+                                                            v-text="record.name || '—'"
+                                                        ></span>
+                                                        <span
+                                                            v-if="isRecentlyAdded(record.created_at)"
+                                                            class="attio-status-pill is-approved"
+                                                            style="font-size: 10px; padding: 1px 7px; gap: 4px;"
+                                                        >
+                                                            <span class="attio-status-dot" style="width: 5px; height: 5px;"></span>
+                                                            <span>Recently added</span>
+                                                        </span>
+                                                    </div>
                                                 </div>
 
                                                 <!-- Location Pill -->
@@ -365,7 +375,17 @@
                                                 </label>
 
                                                 <span class="attio-avatar-mono">@{{ initials(record.name) }}</span>
-                                                <span class="font-medium text-sm text-gray-900 dark:text-white" v-text="record.name"></span>
+                                                <div class="min-w-0 flex flex-col items-start gap-0.5">
+                                                    <span class="font-medium text-sm text-gray-900 dark:text-white" v-text="record.name"></span>
+                                                    <span
+                                                        v-if="isRecentlyAdded(record.created_at)"
+                                                        class="attio-status-pill is-approved"
+                                                        style="font-size: 10px; padding: 1px 7px; gap: 4px;"
+                                                    >
+                                                        <span class="attio-status-dot" style="width: 5px; height: 5px;"></span>
+                                                        <span>Recently added</span>
+                                                    </span>
+                                                </div>
                                             </div>
 
                                             <div class="flex items-center gap-1" v-if="available.actions.length">
@@ -900,6 +920,27 @@
                         }
 
                         return parts[0].slice(0, 2).toUpperCase();
+                    },
+
+                    isRecentlyAdded(createdAt) {
+                        if (! createdAt || createdAt === '-') {
+                            return false;
+                        }
+
+                        const raw = String(createdAt).trim();
+                        const isoCandidate = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(raw)
+                            ? raw.replace(' ', 'T')
+                            : raw;
+
+                        const parsed = new Date(isoCandidate);
+                        if (Number.isNaN(parsed.getTime())) {
+                            return false;
+                        }
+
+                        const diffMs = Date.now() - parsed.getTime();
+                        const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+
+                        return diffMs >= -86400000 && diffMs <= sevenDaysMs;
                     },
 
                     attioGridTemplate(available) {
