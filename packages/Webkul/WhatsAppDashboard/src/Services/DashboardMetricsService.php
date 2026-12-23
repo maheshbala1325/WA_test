@@ -194,10 +194,12 @@ class DashboardMetricsService
             ->orderByDesc('wm.id')
             ->select([
                 'wm.id',
+                'wm.wa_message_id',
                 'wm.from_number',
                 'wm.body',
                 'wm.type',
                 'wm.raw_payload',
+                'wm.sent_at',
                 'wm.created_at',
                 'lp.peer_key',
             ]);
@@ -209,29 +211,44 @@ class DashboardMetricsService
             $rows->pluck('peer_key')->filter()->unique()->values()->all()
         );
 
-        $items = $rows->map(function ($row) use ($customerNames) {
+        $decodedPayloads = [];
+        foreach ($rows as $row) {
+            if (! empty($row->raw_payload)) {
+                $decoded = is_string($row->raw_payload) ? json_decode($row->raw_payload, true) : $row->raw_payload;
+                $decodedPayloads[(int) $row->id] = is_array($decoded) ? $decoded : [];
+            } else {
+                $decodedPayloads[(int) $row->id] = [];
+            }
+        }
+
+        $broadcastContextMap = $this->resolvePendingBroadcastContext($rows, $decodedPayloads);
+
+        $items = $rows->map(function ($row) use ($customerNames, $decodedPayloads, $broadcastContextMap) {
             $body = trim((string) ($row->body ?? ''));
             if ($body === '') {
                 $body = '['.strtoupper((string) ($row->type ?: 'message')).']';
             }
 
+            $decoded = $decodedPayloads[(int) $row->id] ?? [];
             $customerName = $customerNames[$row->peer_key] ?? null;
-            if (! $customerName && ! empty($row->raw_payload)) {
-                $decoded = is_string($row->raw_payload) ? json_decode($row->raw_payload, true) : $row->raw_payload;
-                if (is_array($decoded)) {
-                    $profile = trim((string) (data_get($decoded, '_profile_name') ?? data_get($decoded, 'contacts.0.profile.name') ?? ''));
-                    if ($profile !== '' && preg_replace('/\D+/', '', $profile) !== (string) $row->peer_key) {
-                        $customerName = $profile;
-                    }
+            if (! $customerName && ! empty($decoded)) {
+                $profile = trim((string) (data_get($decoded, '_profile_name') ?? data_get($decoded, 'contacts.0.profile.name') ?? ''));
+                if ($profile !== '' && preg_replace('/\D+/', '', $profile) !== (string) $row->peer_key) {
+                    $customerName = $profile;
                 }
             }
 
+            $broadcast = $broadcastContextMap[(int) $row->id] ?? null;
+
             return [
-                'id'            => (int) $row->id,
-                'phone'         => (string) $row->from_number,
-                'customer_name' => $customerName,
-                'last_message'  => $body,
-                'received_at'   => $row->created_at ? Carbon::parse($row->created_at)->toIso8601String() : null,
+                'id'                        => (int) $row->id,
+                'phone'                     => (string) $row->from_number,
+                'customer_name'             => $customerName,
+                'last_message'              => $body,
+                'broadcast_campaign_name'   => $broadcast['campaign_name'] ?? null,
+                'broadcast_template_name'   => $broadcast['template_name'] ?? null,
+                'broadcast_message_preview' => $broadcast['message_preview'] ?? null,
+                'received_at'               => $row->created_at ? Carbon::parse($row->created_at)->toIso8601String() : null,
             ];
         })->values()->all();
 
@@ -239,6 +256,178 @@ class DashboardMetricsService
             'count' => $totalCount,
             'items' => $items,
         ];
+    }
+
+    /**
+     * Resolve the originating broadcast campaign & message snippet for each pending inbound row.
+     *
+     * @param  \Illuminate\Support\Collection<int, object>  $rows
+     * @param  array<int, array<string, mixed>>  $decodedPayloads
+     * @return array<int, array{campaign_name: string, template_name: string, message_preview: ?string}>
+     */
+    protected function resolvePendingBroadcastContext(\Illuminate\Support\Collection $rows, array $decodedPayloads): array
+    {
+        if (
+            $rows->isEmpty()
+            || ! $this->hasTableCached('whatsapp_broadcast_logs')
+            || ! $this->hasTableCached('whatsapp_broadcast_campaigns')
+        ) {
+            return [];
+        }
+
+        $contextIdsByRow = [];
+        $replyRefsByRow = [];
+        foreach ($rows as $row) {
+            $rowId = (int) $row->id;
+            $contextId = data_get($decodedPayloads[$rowId] ?? [], 'context.id');
+            if (is_string($contextId) && $contextId !== '') {
+                $contextIdsByRow[$rowId] = $contextId;
+            }
+
+            $refs = array_values(array_filter([
+                ! empty($row->wa_message_id) ? (string) $row->wa_message_id : null,
+                (string) $rowId,
+            ]));
+            if (! empty($refs)) {
+                $replyRefsByRow[$rowId] = $refs;
+            }
+        }
+
+        $byContextWaId = [];
+        $uniqueContextIds = array_values(array_unique(array_values($contextIdsByRow)));
+        if (! empty($uniqueContextIds)) {
+            $contextLogs = DB::table('whatsapp_broadcast_logs as wbl')
+                ->join('whatsapp_broadcast_campaigns as wbc', 'wbc.id', '=', 'wbl.campaign_id')
+                ->whereIn('wbl.wa_message_id', $uniqueContextIds)
+                ->get(['wbl.wa_message_id', 'wbc.name as campaign_name', 'wbc.template_name', 'wbc.template_language']);
+
+            foreach ($contextLogs as $log) {
+                $byContextWaId[(string) $log->wa_message_id] = $log;
+            }
+        }
+
+        $byReplyMsgId = [];
+        $allReplyRefs = array_values(array_unique(array_merge(...array_values($replyRefsByRow) ?: [[]])));
+        if (! empty($allReplyRefs) && $this->hasColumnCached('whatsapp_broadcast_logs', 'reply_message_id')) {
+            $replyLogs = DB::table('whatsapp_broadcast_logs as wbl')
+                ->join('whatsapp_broadcast_campaigns as wbc', 'wbc.id', '=', 'wbl.campaign_id')
+                ->whereIn('wbl.reply_message_id', $allReplyRefs)
+                ->orderByDesc('wbl.id')
+                ->get(['wbl.reply_message_id', 'wbc.name as campaign_name', 'wbc.template_name', 'wbc.template_language']);
+
+            foreach ($replyLogs as $log) {
+                $key = (string) $log->reply_message_id;
+                if (! isset($byReplyMsgId[$key])) {
+                    $byReplyMsgId[$key] = $log;
+                }
+            }
+        }
+
+        $matchedByRow = [];
+        $fallbackPeerKeys = [];
+        foreach ($rows as $row) {
+            $rowId = (int) $row->id;
+
+            if (isset($contextIdsByRow[$rowId]) && isset($byContextWaId[$contextIdsByRow[$rowId]])) {
+                $matchedByRow[$rowId] = $byContextWaId[$contextIdsByRow[$rowId]];
+
+                continue;
+            }
+
+            foreach ($replyRefsByRow[$rowId] ?? [] as $ref) {
+                if (isset($byReplyMsgId[$ref])) {
+                    $matchedByRow[$rowId] = $byReplyMsgId[$ref];
+                    break;
+                }
+            }
+
+            if (! isset($matchedByRow[$rowId]) && ! empty($row->peer_key)) {
+                $fallbackPeerKeys[] = (string) $row->peer_key;
+            }
+        }
+
+        $fallbackPeerKeys = array_values(array_unique($fallbackPeerKeys));
+        if (! empty($fallbackPeerKeys)) {
+            $placeholders = implode(', ', array_fill(0, count($fallbackPeerKeys), '?'));
+            $peerSqlExpr = "RIGHT(REPLACE(REPLACE(REPLACE(wbl.mobile_number, '+', ''), ' ', ''), '-', ''), 10)";
+
+            $recentLogs = DB::table('whatsapp_broadcast_logs as wbl')
+                ->join('whatsapp_broadcast_campaigns as wbc', 'wbc.id', '=', 'wbl.campaign_id')
+                ->whereIn('wbl.status', ['sent', 'delivered', 'read'])
+                ->whereRaw("{$peerSqlExpr} IN ({$placeholders})", $fallbackPeerKeys)
+                ->whereRaw('COALESCE(wbl.sent_at, wbl.created_at) >= ?', [now()->subDays(7)])
+                ->orderByRaw('COALESCE(wbl.sent_at, wbl.created_at) DESC')
+                ->orderByDesc('wbl.id')
+                ->get([
+                    DB::raw("{$peerSqlExpr} as peer_key"),
+                    DB::raw('COALESCE(wbl.sent_at, wbl.created_at) as effective_sent_at'),
+                    'wbc.name as campaign_name',
+                    'wbc.template_name',
+                    'wbc.template_language',
+                ])
+                ->groupBy('peer_key');
+
+            foreach ($rows as $row) {
+                $rowId = (int) $row->id;
+                if (isset($matchedByRow[$rowId]) || empty($row->peer_key)) {
+                    continue;
+                }
+
+                $rowTime = $row->sent_at ?? $row->created_at;
+                $candidates = $recentLogs->get((string) $row->peer_key, collect());
+                $picked = $candidates->first(function ($candidate) use ($rowTime) {
+                    if (! $rowTime || empty($candidate->effective_sent_at)) {
+                        return true;
+                    }
+
+                    return Carbon::parse($candidate->effective_sent_at)->lte(Carbon::parse($rowTime));
+                }) ?? $candidates->first();
+
+                if ($picked) {
+                    $matchedByRow[$rowId] = $picked;
+                }
+            }
+        }
+
+        if (empty($matchedByRow)) {
+            return [];
+        }
+
+        $templatesByExact = [];
+        $templatesByName = [];
+        if ($this->hasTableCached('whatsapp_templates')) {
+            $tplNames = collect($matchedByRow)->pluck('template_name')->filter()->unique()->values()->all();
+            if (! empty($tplNames)) {
+                $templates = WhatsAppTemplate::whereIn('name', $tplNames)
+                    ->get(['name', 'language', 'body']);
+
+                foreach ($templates as $tpl) {
+                    $templatesByExact[$tpl->name.'|'.$tpl->language] = $tpl;
+                    if (! isset($templatesByName[$tpl->name])) {
+                        $templatesByName[$tpl->name] = $tpl;
+                    }
+                }
+            }
+        }
+
+        $result = [];
+        foreach ($matchedByRow as $rowId => $match) {
+            $tplName = (string) ($match->template_name ?? '');
+            $tplLang = (string) ($match->template_language ?? '');
+            $tpl = $templatesByExact[$tplName.'|'.$tplLang]
+                ?? $templatesByName[$tplName]
+                ?? null;
+
+            $rawBody = trim(preg_replace('/\s+/', ' ', (string) ($tpl?->body ?? '')));
+
+            $result[$rowId] = [
+                'campaign_name'   => (string) ($match->campaign_name ?? ''),
+                'template_name'   => $tplName,
+                'message_preview' => $rawBody !== '' ? Str::limit($rawBody, 70) : null,
+            ];
+        }
+
+        return $result;
     }
 
     /**

@@ -482,12 +482,13 @@
                                     <tr>
                                         <th class="px-4 py-2.5 font-medium">Customer</th>
                                         <th class="px-3 py-2.5 font-medium">Last Inbound Message</th>
+                                        <th class="px-3 py-2.5 font-medium">Broadcast Message</th>
                                         <th class="px-4 py-2.5 text-right font-medium">Received</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                                     <tr v-if="! metrics.pending_enquiries.length">
-                                        <td colspan="3" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
+                                        <td colspan="4" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
                                             All customer conversations have been replied to.
                                         </td>
                                     </tr>
@@ -513,9 +514,26 @@
                                             </div>
                                         </td>
                                         <td class="px-3 py-2.5 text-gray-700 dark:text-gray-300">
-                                            <div class="truncate" style="max-width: 360px;" :title="item.last_message">
+                                            <div class="truncate" style="max-width: 320px;" :title="item.last_message">
                                                 @{{ item.last_message }}
                                             </div>
+                                        </td>
+                                        <td class="px-3 py-2.5">
+                                            <div v-if="item.broadcast_campaign_name || item.broadcast_template_name" style="max-width: 280px;">
+                                                <p
+                                                    class="truncate font-medium text-gray-900 dark:text-white"
+                                                    :title="item.broadcast_campaign_name || item.broadcast_template_name"
+                                                >
+                                                    @{{ item.broadcast_campaign_name || item.broadcast_template_name }}
+                                                </p>
+                                                <p
+                                                    class="truncate text-xs text-gray-500 dark:text-gray-400"
+                                                    :title="item.broadcast_message_preview || item.broadcast_template_name"
+                                                >
+                                                    @{{ item.broadcast_message_preview || item.broadcast_template_name }}
+                                                </p>
+                                            </div>
+                                            <span v-else class="text-xs text-gray-400 dark:text-gray-500">&mdash;</span>
                                         </td>
                                         <td class="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-xs text-gray-500 dark:text-gray-400">
                                             @{{ formatShortDate(item.received_at) }}
